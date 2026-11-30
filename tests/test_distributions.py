@@ -94,9 +94,9 @@ class DistributionTests(unittest.TestCase):
 
     def expected_packaged_skills(self):
         skills = [
-            ROOT / "skills/coinbase",
+            builder.CLAUDE_SKILLS / "coinbase",
             ROOT / "skills/coinbase-cli",
-            ROOT / "skills/coinbase-mcp",
+            builder.CLAUDE_SKILLS / "coinbase-mcp",
         ]
         return {
             Path(skill.name) / path.relative_to(skill): path.read_bytes()
@@ -106,20 +106,41 @@ class DistributionTests(unittest.TestCase):
         }
 
     def test_source_router_and_readme_list_products_not_capability_skills(self):
-        router = ROOT / "skills/coinbase/SKILL.md"
+        router = builder.CLAUDE_SKILLS / "coinbase/SKILL.md"
         self.assertIn("name: coinbase\n", router.read_text())
         for document in (router, ROOT / "README.md"):
             text = document.read_text()
             self.assertIn("| Product |", text)
-            for product in ("coinbase-cli", "coinbase-mcp"):
+            for product in (
+                ("coinbase-mcp",)
+                if document == router
+                else ("coinbase-cli", "coinbase-mcp")
+            ):
                 self.assertIn(f"{product}/SKILL.md", text)
                 self.assertNotIn(f"{product}/{product}/", text)
                 self.assertNotIn(f"{product}-trading/SKILL.md", text)
         for product in ("coinbase-cli", "coinbase-mcp"):
-            entry = ROOT / "skills" / product / "SKILL.md"
+            entry = (
+                (
+                    builder.CLAUDE_SKILLS
+                    if product == "coinbase-mcp"
+                    else ROOT / "skills"
+                )
+                / product
+                / "SKILL.md"
+            )
             self.assertIn(f"name: {product}\n", entry.read_text())
             self.assertIn("](references/trading.md)", entry.read_text())
         builder.validate_links(ROOT)
+
+    def test_claude_directory_is_an_installable_mcp_only_plugin(self):
+        builder.validate_claude(builder.CLAUDE_PLUGIN, self.version)
+        self.assertEqual(
+            {path.name for path in builder.CLAUDE_SKILLS.iterdir()},
+            {"coinbase", "coinbase-mcp"},
+        )
+        router = (builder.CLAUDE_SKILLS / "coinbase/SKILL.md").read_text()
+        self.assertNotIn("coinbase-cli/SKILL.md", router)
 
     def test_chatgpt_uses_channel_mcp_endpoint(self):
         config = builder.load_json(self.chatgpt / "mcp.json")
@@ -183,6 +204,13 @@ class DistributionTests(unittest.TestCase):
         builder.build_claude(claude)
         builder.build_codex(codex, portable)
         expected = self.expected_packaged_skills()
+        router_path = Path("coinbase/SKILL.md")
+        cli_row = (ROOT / "src/plugins/coinbase-cli-router-row.txt").read_bytes()
+        expected[router_path] = (
+            expected[router_path]
+            .replace(b" <!-- coinbase-cli-row -->", b"")
+            .replace(b"| Coinbase MCP |", cli_row + b"| Coinbase MCP |", 1)
+        )
         for package in (portable, claude, codex / "plugins/coinbase"):
             with self.subTest(package=package):
                 builder.validate_skills(package)

@@ -1,0 +1,1 @@
+| Coinbase CLI | Local command-line workflows with CDP API-key credentials and approved shell access, including bounded monitoring | [coinbase-cli](../coinbase-cli/SKILL.md)

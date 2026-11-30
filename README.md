@@ -1,6 +1,6 @@
 # Coinbase Agents
 
-Skills and plugins for using Coinbase products with AI agents. Start with the [`coinbase` skill](skills/coinbase/SKILL.md), which selects the right product and loads its workflows.
+Skills and plugins for using Coinbase products with AI agents. Start with the [`coinbase` skill](src/plugins/claude/skills/coinbase/SKILL.md), which selects the right product and loads its workflows.
 
 ## Products
 
@@ -9,7 +9,7 @@ Skills and plugins for using Coinbase products with AI agents. Start with the [`
 | Product | Purpose | Entry skill |
 | --- | --- | --- |
 | Coinbase CLI | Local command-line workflows with CDP API-key credentials and approved shell access, including monitoring | [coinbase-cli](skills/coinbase-cli/SKILL.md) |
-| Coinbase MCP | Hosted tools through native OAuth without CLI installation, including eligible international dated futures on supported connections | [coinbase-mcp](skills/coinbase-mcp/SKILL.md) |
+| Coinbase MCP | Hosted tools through native OAuth without CLI installation, including eligible international dated futures on supported connections | [coinbase-mcp](src/plugins/claude/skills/coinbase-mcp/SKILL.md) |
 | Wallet MCP | Wallet account tools (balances, send, swap, signing, x402, batched calls) and third-party plugins through the hosted Wallet MCP server. Source only: not yet in the shared router or generated distributions | [wallet-mcp](skills/wallet-mcp/SKILL.md) |
 
 The shared router stays at `skills/coinbase/`. Each product has one skill at `skills/<product>/SKILL.md`, with capability guides under `skills/<product>/references/`. Add a product entry here and in the router when introducing a new product; keep individual capability lists inside that product.
@@ -25,9 +25,9 @@ This repository is the canonical source for four generated distributions:
 
 Download versioned ZIP or tar archives from [Coinbase Agent Plugin downloads](https://coinbase.github.io/agents/), verify them against `SHA256SUMS`, and extract the package for your client. Plugin-format support does not imply Coinbase OAuth client approval; do not bypass rejected authentication.
 
-For local development, run `python3 scripts/build-distributions.py dist` and use the generated directories under `dist/site/packages/`. The repository root is not an installable plugin.
+For local development, run `python3 scripts/build-distributions.py dist` and use the generated directories under `dist/site/packages/`. The repository root is not an installable plugin. For [Anthropic directory submission](https://claude.com/docs/plugins/submit), select `coinbase/agents` and set **Plugin path** to `src/plugins/claude`. That directory includes only `coinbase` and `coinbase-mcp`, with the Claude-specific endpoint.
 
-The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies the selected skill directories, including their `references/`, unchanged into the package's `skills/` directory and rejects links to unselected skills. The ChatGPT distribution is the one exception (see below). Source and installed skill layouts match. Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
+The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies the selected skills and their `references/`, adds the CLI row to the shared router when the CLI is included, and rejects links to unselected skills. The ChatGPT distribution omits some material (see below). Source and installed skill layouts match. Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
 
 ### ChatGPT directory submission
 

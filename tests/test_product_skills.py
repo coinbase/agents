@@ -25,9 +25,9 @@ class ProductSkillsTests(unittest.TestCase):
             "---\nname: coinbase\ndescription: Choose a product.\n---\n"
         )
         self.target = self.root / "package/skills"
-        root_patch = patch.object(builder, "ROOT", self.root)
-        root_patch.start()
-        self.addCleanup(root_patch.stop)
+        roots = patch.multiple(builder, ROOT=self.root, CLAUDE_SKILLS=self.source)
+        roots.start()
+        self.addCleanup(roots.stop)
 
     def add_skill(self, name):
         skill = self.source / name

@@ -2,6 +2,7 @@
 
 ## 0.0.2 — Unreleased
 
+- Make `src/plugins/claude` directly usable for Anthropic directory submission with `coinbase` and `coinbase-mcp` only. Existing generated packages retain their skill selection.
 - Connect the Claude Code plugin to `/mcp/claude`. Portable, Codex, and ChatGPT keep their existing endpoints.
 - Document international dated futures in the Coinbase MCP skill, including product discovery, portfolio selection, and preview and retry limits.
 
