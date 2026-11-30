@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import html
 import json
+import posixpath
 import re
 import shutil
 import stat
@@ -12,6 +13,7 @@ import tarfile
 import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
+from collections.abc import Collection
 from pathlib import Path
 
 
@@ -125,27 +127,29 @@ def copy_skills(
         ):
             raise ValueError(f"invalid product skill directory: {source}")
         selected[product] = source
-    selected_roots = tuple(source.resolve() for source in selected.values())
     omitted = set()
     for relative in omitted_files:
-        path = (CLAUDE_SKILLS / relative).resolve()
+        path = Path(relative)
+        root = selected.get(path.parts[0]) if path.parts else None
         if (
-            path.name == "SKILL.md"
-            or not path.is_file()
-            or not any(path.is_relative_to(root) for root in selected_roots)
+            root is None
+            or ".." in path.parts
+            or path.name == "SKILL.md"
+            or not (root / Path(*path.parts[1:])).is_file()
         ):
             raise ValueError(f"invalid omitted skill file: {relative}")
         omitted.add(path)
     for source in selected.values():
-        validate_selected_skill_links(source, selected_roots, distribution, omitted)
+        validate_selected_skill_links(source, selected.keys(), distribution, omitted)
     target.mkdir(parents=True)
     for name, source in selected.items():
         copy_tree(source, target / name)
         if distribution is None:
             continue
         for path in source.rglob("*"):
-            packaged = target / name / path.relative_to(source)
-            if path.resolve() in omitted:
+            relative = Path(name) / path.relative_to(source)
+            packaged = target / relative
+            if relative in omitted:
                 packaged.unlink()
             elif path.suffix == ".md":
                 text = path.read_text()
@@ -168,20 +172,21 @@ def copy_skills(
 
 def validate_selected_skill_links(
     source: Path,
-    selected_roots: tuple[Path, ...],
+    selected_names: Collection[str],
     distribution: str | None = None,
     omitted: set[Path] = frozenset(),
 ) -> None:
     for document in source.rglob("*.md"):
-        if document.resolve() in omitted:
+        relative = Path(source.name) / document.relative_to(source)
+        if relative in omitted:
             continue
         text = distribution_text(document.read_text(), distribution)
         for raw in re.findall(r"\]\(([^)]+)\)", text):
             path = raw.split("#", 1)[0]
             if not path or "://" in path or path.startswith("mailto:"):
                 continue
-            resolved = (document.parent / path).resolve()
-            if not any(resolved.is_relative_to(root) for root in selected_roots):
+            resolved = Path(posixpath.normpath(relative.parent / path))
+            if not resolved.parts or resolved.parts[0] not in selected_names:
                 raise ValueError(f"link outside selected skills: {document} -> {raw}")
             if resolved in omitted:
                 raise ValueError(f"link to omitted skill file: {document} -> {raw}")

@@ -19,18 +19,21 @@ class ProductSkillsTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.source = self.root / "skills"
-        self.router = self.source / "coinbase"
+        self.claude_source = self.root / "src/plugins/claude/skills"
+        self.router = self.claude_source / "coinbase"
         self.router.mkdir(parents=True)
         (self.router / "SKILL.md").write_text(
             "---\nname: coinbase\ndescription: Choose a product.\n---\n"
         )
         self.target = self.root / "package/skills"
-        roots = patch.multiple(builder, ROOT=self.root, CLAUDE_SKILLS=self.source)
+        roots = patch.multiple(
+            builder, ROOT=self.root, CLAUDE_SKILLS=self.claude_source
+        )
         roots.start()
         self.addCleanup(roots.stop)
 
     def add_skill(self, name):
-        skill = self.source / name
+        skill = (self.claude_source if name == "coinbase-mcp" else self.source) / name
         skill.mkdir(parents=True)
         (skill / "SKILL.md").write_text(
             f"---\nname: {name}\ndescription: Test workflow.\n---\n"
@@ -261,6 +264,18 @@ class ProductSkillsTests(unittest.TestCase):
                 distribution="chatgpt",
                 omitted_files=("coinbase-mcp/references/paid.md",),
             )
+
+    def test_can_omit_a_selected_cli_reference(self):
+        references = self.add_skill("coinbase-cli") / "references"
+        references.mkdir()
+        (references / "x.md").write_text("# Optional\n")
+        builder.copy_skills(
+            self.target,
+            ("coinbase-cli",),
+            distribution="example",
+            omitted_files=("coinbase-cli/references/x.md",),
+        )
+        self.assertFalse((self.target / "coinbase-cli/references/x.md").exists())
 
     def test_rejects_invalid_omitted_files(self):
         self.add_skill("coinbase-mcp")
