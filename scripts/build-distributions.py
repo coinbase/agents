@@ -253,6 +253,11 @@ def sync_claude_plugin(plugin_root: Path | None = None) -> None:
         raise ValueError(
             f"Claude plugin directory must be a regular directory: {target}"
         )
+    license_target = target / "LICENSE"
+    if license_target.is_dir() and not license_target.is_symlink():
+        raise ValueError(
+            f"Claude plugin LICENSE path cannot be a directory: {license_target}"
+        )
     with tempfile.TemporaryDirectory() as tmp:
         staged = Path(tmp)
         copy_skills(
@@ -267,13 +272,8 @@ def sync_claude_plugin(plugin_root: Path | None = None) -> None:
         elif skills_target.exists():
             shutil.rmtree(skills_target)
         shutil.copytree(staged / "skills", skills_target)
-        license_target = target / "LICENSE"
         if license_target.is_symlink():
             license_target.unlink()
-        elif license_target.is_dir():
-            raise ValueError(
-                f"Claude plugin LICENSE path cannot be a directory: {license_target}"
-            )
         copy_file(ROOT / "LICENSE", license_target)
     version = load_json(ROOT / "src/plugins/portable/plugin.json").get("version", "")
     validate_claude(target, version)

@@ -313,6 +313,7 @@ class DistributionTests(unittest.TestCase):
         (copied / "LICENSE").mkdir()
         with self.assertRaisesRegex(ValueError, "LICENSE"):
             builder.sync_claude_plugin(copied)
+        self.assertTrue(marker.is_file())
 
     def test_full_build_lists_and_checksums_all_four_distributions(self):
         output = self.root / "dist"
