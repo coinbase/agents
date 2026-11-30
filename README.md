@@ -27,7 +27,7 @@ Download versioned ZIP or tar archives from [Coinbase Agent Plugin downloads](ht
 
 For local development, run `python3 scripts/build-distributions.py dist` and use the generated directories under `dist/site/packages/`. The repository root is not an installable plugin. For [Anthropic directory submission](https://claude.com/docs/plugins/submit), select `coinbase/agents` and set **Plugin path** to `src/plugins/claude`. That directory includes only `coinbase` and `coinbase-mcp`, with the Claude-specific endpoint.
 
-The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies the selected skills and their `references/`, adds the CLI row to the shared router when the CLI is included, and rejects links to unselected skills. The ChatGPT distribution omits some material (see below). Source and installed skill layouts match. Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
+The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies the selected skills and their `references/`, adds the CLI row to the shared router when the CLI is included, and rejects links to unselected skills. The ChatGPT distribution omits some material (see below). Installed skills live under the package’s `skills/` directory regardless of source location. Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
 
 ### ChatGPT directory submission
 
