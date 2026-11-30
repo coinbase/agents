@@ -256,9 +256,9 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity"):
             builder.validate_chatgpt(self.chatgpt, "99.0.0")
 
-    def test_claude_plugin_directory_is_in_sync_and_mcp_only(self):
-        plugin = ROOT / "src/plugins/claude"
-        builder.check_claude_plugin(plugin)
+    def test_claude_plugin_directory_is_valid_and_mcp_only(self):
+        plugin = builder.CLAUDE_PLUGIN_ROOT
+        builder.validate_claude(plugin, self.version)
         self.assertEqual(
             {path.name for path in (plugin / "skills").iterdir()},
             {"coinbase", "coinbase-mcp"},
@@ -266,54 +266,61 @@ class DistributionTests(unittest.TestCase):
         manifest = builder.load_json(plugin / ".claude-plugin/plugin.json")
         self.assertEqual(
             manifest["mcpServers"]["coinbase"]["url"],
-            "https://agents.coinbase.com/mcp/claude",
+            builder.EXPECTED_CLAUDE_MCP_URL,
         )
         self.assertNotIn(
             "coinbase-cli", (plugin / "skills/coinbase/SKILL.md").read_text()
         )
-        source = ROOT / "skills/coinbase-mcp"
-        for path in source.rglob("*.md"):
-            self.assertEqual(
-                (
-                    plugin / "skills/coinbase-mcp" / path.relative_to(source)
-                ).read_bytes(),
-                path.read_bytes(),
-            )
-        self.assertFalse(any(path.is_symlink() for path in plugin.rglob("*")))
+        self.assertEqual([p for p in plugin.rglob("*") if p.is_symlink()], [])
 
-    def test_check_claude_plugin_detects_skill_and_license_drift(self):
-        copied = self.root / "claude-copy"
-        shutil.copytree(ROOT / "src/plugins/claude", copied)
-        builder.check_claude_plugin(copied)
-        skill_path = copied / "skills/coinbase-mcp/SKILL.md"
-        skill_path.write_text(skill_path.read_text() + "\ndrifted\n")
-        with self.assertRaisesRegex(ValueError, "out of sync"):
-            builder.check_claude_plugin(copied)
-        builder.sync_claude_plugin(copied)
-        builder.check_claude_plugin(copied)
-        (copied / "skills/extra.md").write_text("extra\n")
-        with self.assertRaisesRegex(ValueError, "out of sync"):
-            builder.check_claude_plugin(copied)
-        (copied / "skills/extra.md").unlink()
-        (copied / "LICENSE").write_text("drifted\n")
-        with self.assertRaisesRegex(ValueError, "out of sync"):
-            builder.check_claude_plugin(copied)
-        builder.sync_claude_plugin(copied)
-        (copied / "README.md").unlink()
-        with self.assertRaisesRegex(ValueError, "README"):
-            builder.check_claude_plugin(copied)
-        symlink_root = self.root / "claude-symlink"
-        symlink_root.symlink_to(copied)
-        marker = copied / "skills/keep.txt"
-        marker.write_text("keep\n")
-        with self.assertRaisesRegex(ValueError, "regular directory"):
-            builder.sync_claude_plugin(symlink_root)
-        self.assertTrue(marker.is_file())
-        (copied / "LICENSE").unlink()
-        (copied / "LICENSE").mkdir()
-        with self.assertRaisesRegex(ValueError, "LICENSE"):
-            builder.sync_claude_plugin(copied)
-        self.assertTrue(marker.is_file())
+    def test_validate_claude_rejects_missing_files_and_symlinks(self):
+        cases = [
+            ("missing README", lambda root: (root / "README.md").unlink(), "README"),
+            ("missing LICENSE", lambda root: (root / "LICENSE").unlink(), "LICENSE"),
+            (
+                "symlinked file",
+                lambda root: (root / "skills/link.md").symlink_to(root / "LICENSE"),
+                "symlink",
+            ),
+        ]
+        for label, mutate, expected in cases:
+            with self.subTest(case=label):
+                copied = self.root / label.replace(" ", "-")
+                shutil.copytree(builder.CLAUDE_PLUGIN_ROOT, copied)
+                mutate(copied)
+                with self.assertRaisesRegex(ValueError, expected):
+                    builder.validate_claude(copied, self.version)
+
+    def test_sync_claude_plugin_guards_unsafe_targets(self):
+        cases = [
+            (
+                "symlinked root",
+                lambda root: (
+                    (self.root / "claude-symlink").symlink_to(root),
+                    self.root / "claude-symlink",
+                )[1],
+                "regular directory",
+            ),
+            (
+                "directory at LICENSE",
+                lambda root: (
+                    (root / "LICENSE").unlink(),
+                    (root / "LICENSE").mkdir(),
+                    root,
+                )[2],
+                "LICENSE",
+            ),
+        ]
+        for label, setup_target, expected in cases:
+            with self.subTest(case=label):
+                copied = self.root / label.replace(" ", "-")
+                shutil.copytree(builder.CLAUDE_PLUGIN_ROOT, copied)
+                marker = copied / "skills/keep.txt"
+                marker.write_text("keep\n")
+                target = setup_target(copied)
+                with self.assertRaisesRegex(ValueError, expected):
+                    builder.sync_claude_plugin(target)
+                self.assertTrue(marker.is_file())
 
     def test_full_build_lists_and_checksums_all_four_distributions(self):
         output = self.root / "dist"

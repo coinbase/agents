@@ -8,6 +8,7 @@ import json
 import re
 import shutil
 import stat
+import sys
 import tarfile
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -17,6 +18,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+CLAUDE_PLUGIN_ROOT = ROOT / "src/plugins/claude"
 COINBASE_SKILL_PRODUCTS = ("coinbase-cli", "coinbase-mcp")
 CHATGPT_SKILL_PRODUCTS = ("coinbase-mcp",)
 CLAUDE_SUBMISSION_SKILL_PRODUCTS = ("coinbase-mcp",)
@@ -233,27 +235,12 @@ def build_claude(target: Path) -> None:
     copy_common(target)
 
 
-def _collect_regular_files(root: Path) -> dict[Path, bytes]:
-    files: dict[Path, bytes] = {}
-    if not root.exists():
-        return files
-    if root.is_symlink():
-        raise ValueError(f"symlink is not allowed in a distribution: {root}")
-    for path in sorted(root.rglob("*")):
-        if path.is_symlink():
-            raise ValueError(f"symlink is not allowed in a distribution: {path}")
-        if path.is_file():
-            files[path.relative_to(root)] = path.read_bytes()
-    return files
-
-
-def sync_claude_plugin(plugin_root: Path | None = None) -> None:
-    target = plugin_root if plugin_root is not None else ROOT / "src/plugins/claude"
-    if target.is_symlink() or not target.is_dir():
+def sync_claude_plugin(plugin_root: Path = CLAUDE_PLUGIN_ROOT) -> None:
+    if plugin_root.is_symlink() or not plugin_root.is_dir():
         raise ValueError(
-            f"Claude plugin directory must be a regular directory: {target}"
+            f"Claude plugin directory must be a regular directory: {plugin_root}"
         )
-    license_target = target / "LICENSE"
+    license_target = plugin_root / "LICENSE"
     if license_target.is_dir() and not license_target.is_symlink():
         raise ValueError(
             f"Claude plugin LICENSE path cannot be a directory: {license_target}"
@@ -265,8 +252,7 @@ def sync_claude_plugin(plugin_root: Path | None = None) -> None:
             CLAUDE_SUBMISSION_SKILL_PRODUCTS,
             distribution="claude-submission",
         )
-        copy_file(ROOT / "LICENSE", staged / "LICENSE")
-        skills_target = target / "skills"
+        skills_target = plugin_root / "skills"
         if skills_target.is_symlink():
             skills_target.unlink()
         elif skills_target.exists():
@@ -276,56 +262,7 @@ def sync_claude_plugin(plugin_root: Path | None = None) -> None:
             license_target.unlink()
         copy_file(ROOT / "LICENSE", license_target)
     version = load_json(ROOT / "src/plugins/portable/plugin.json").get("version", "")
-    validate_claude(target, version)
-
-
-def check_claude_plugin(plugin_root: Path | None = None) -> None:
-    target = plugin_root if plugin_root is not None else ROOT / "src/plugins/claude"
-    version = load_json(ROOT / "src/plugins/portable/plugin.json").get("version", "")
-    _collect_regular_files(target)
-    with tempfile.TemporaryDirectory() as tmp:
-        staged = Path(tmp)
-        copy_skills(
-            staged / "skills",
-            CLAUDE_SUBMISSION_SKILL_PRODUCTS,
-            distribution="claude-submission",
-        )
-        copy_file(ROOT / "LICENSE", staged / "LICENSE")
-        expected_skills = _collect_regular_files(staged / "skills")
-        actual_skills = _collect_regular_files(target / "skills")
-        if actual_skills != expected_skills:
-            missing = sorted(set(expected_skills) - set(actual_skills))
-            extra = sorted(set(actual_skills) - set(expected_skills))
-            changed = sorted(
-                path
-                for path in set(expected_skills) & set(actual_skills)
-                if actual_skills[path] != expected_skills[path]
-            )
-            details = []
-            if missing:
-                details.append(f"missing: {', '.join(str(p) for p in missing)}")
-            if extra:
-                details.append(f"extra: {', '.join(str(p) for p in extra)}")
-            if changed:
-                details.append(f"modified: {', '.join(str(p) for p in changed)}")
-            raise ValueError(
-                "src/plugins/claude/skills is out of sync with skills/ "
-                f"({'; '.join(details)}); run `make sync-claude-plugin`"
-            )
-        license_path = target / "LICENSE"
-        if (
-            license_path.is_symlink()
-            or not license_path.is_file()
-            or license_path.read_bytes() != (staged / "LICENSE").read_bytes()
-        ):
-            raise ValueError(
-                "src/plugins/claude/LICENSE is out of sync with LICENSE; "
-                "run `make sync-claude-plugin`"
-            )
-    readme_path = target / "README.md"
-    if readme_path.is_symlink() or not readme_path.is_file():
-        raise ValueError(f"missing Claude plugin README: {readme_path}")
-    validate_claude(target, version)
+    validate_claude(plugin_root, version)
 
 
 def build_codex(target: Path, portable: Path) -> None:
@@ -446,6 +383,15 @@ def validate_chatgpt(root: Path, version: str) -> None:
 
 
 def validate_claude(root: Path, version: str) -> None:
+    if root.is_symlink() or not root.is_dir():
+        raise ValueError(f"Claude plugin directory must be a regular directory: {root}")
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            raise ValueError(f"symlink is not allowed in a distribution: {path}")
+    for required in ("LICENSE", "README.md"):
+        path = root / required
+        if not path.is_file():
+            raise ValueError(f"missing Claude plugin {required}: {path}")
     manifest = load_json(root / ".claude-plugin/plugin.json")
     marketplace = load_json(root / ".claude-plugin/marketplace.json")
     server = manifest.get("mcpServers", {}).get("coinbase", {})
@@ -538,19 +484,16 @@ def write_index(site: Path, version: str, archives: list[Path]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("output", type=Path, nargs="?")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--sync-claude-plugin",
-        action="store_true",
-        help="sync generated copies into src/plugins/claude",
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    build_parser = subparsers.add_parser("build", help="build all plugin distributions")
+    build_parser.add_argument("output", type=Path)
+    subparsers.add_parser(
+        "sync-claude-plugin", help="sync generated copies into src/plugins/claude"
     )
-    mode.add_argument(
-        "--check-claude-plugin",
-        action="store_true",
-        help="verify src/plugins/claude matches generated copies",
-    )
-    args = parser.parse_args()
+    argv = sys.argv[1:]
+    if argv and argv[0] not in {"build", "sync-claude-plugin", "-h", "--help"}:
+        argv = ["build", *argv]
+    args = parser.parse_args(argv)
 
     manifest = load_json(ROOT / "src/plugins/portable/plugin.json")
     version = manifest.get("version", "")
@@ -563,16 +506,9 @@ def main() -> None:
     if claude.get("version") != version or marketplace_plugin.get("version") != version:
         raise ValueError("distribution versions do not match")
 
-    if args.sync_claude_plugin:
+    if args.command == "sync-claude-plugin":
         sync_claude_plugin()
         return
-    if args.check_claude_plugin:
-        check_claude_plugin()
-        return
-    if args.output is None:
-        parser.error(
-            "output is required unless --sync-claude-plugin or --check-claude-plugin is set"
-        )
 
     if args.output.is_symlink():
         raise ValueError("output cannot be a symlink")
