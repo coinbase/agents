@@ -249,6 +249,10 @@ def _collect_regular_files(root: Path) -> dict[Path, bytes]:
 
 def sync_claude_plugin(plugin_root: Path | None = None) -> None:
     target = plugin_root if plugin_root is not None else ROOT / "src/plugins/claude"
+    if target.is_symlink() or not target.is_dir():
+        raise ValueError(
+            f"Claude plugin directory must be a regular directory: {target}"
+        )
     with tempfile.TemporaryDirectory() as tmp:
         staged = Path(tmp)
         copy_skills(
@@ -314,6 +318,9 @@ def check_claude_plugin(plugin_root: Path | None = None) -> None:
                 "src/plugins/claude/LICENSE is out of sync with LICENSE; "
                 "run `make sync-claude-plugin`"
             )
+    readme_path = target / "README.md"
+    if readme_path.is_symlink() or not readme_path.is_file():
+        raise ValueError(f"missing Claude plugin README: {readme_path}")
     validate_claude(target, version)
 
 

@@ -298,6 +298,17 @@ class DistributionTests(unittest.TestCase):
         (copied / "LICENSE").write_text("drifted\n")
         with self.assertRaisesRegex(ValueError, "out of sync"):
             builder.check_claude_plugin(copied)
+        builder.sync_claude_plugin(copied)
+        (copied / "README.md").unlink()
+        with self.assertRaisesRegex(ValueError, "README"):
+            builder.check_claude_plugin(copied)
+        symlink_root = self.root / "claude-symlink"
+        symlink_root.symlink_to(copied)
+        marker = copied / "skills/keep.txt"
+        marker.write_text("keep\n")
+        with self.assertRaisesRegex(ValueError, "regular directory"):
+            builder.sync_claude_plugin(symlink_root)
+        self.assertTrue(marker.is_file())
 
     def test_full_build_lists_and_checksums_all_four_distributions(self):
         output = self.root / "dist"
