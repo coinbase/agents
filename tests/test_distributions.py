@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -255,19 +256,9 @@ class DistributionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identity"):
             builder.validate_chatgpt(self.chatgpt, "99.0.0")
 
-    def test_claude_submission_build_is_standalone_and_mcp_only(self):
-        output = self.root / "submission"
-        subprocess.run(
-            [
-                sys.executable,
-                str(ROOT / "scripts/build-distributions.py"),
-                "--claude-submission",
-                str(output),
-            ],
-            check=True,
-        )
-        plugin = output / "plugin"
-        builder.validate_claude(plugin, self.version)
+    def test_claude_plugin_directory_is_in_sync_and_mcp_only(self):
+        plugin = ROOT / "src/plugins/claude"
+        builder.check_claude_plugin(plugin)
         self.assertEqual(
             {path.name for path in (plugin / "skills").iterdir()},
             {"coinbase", "coinbase-mcp"},
@@ -289,6 +280,24 @@ class DistributionTests(unittest.TestCase):
                 path.read_bytes(),
             )
         self.assertFalse(any(path.is_symlink() for path in plugin.rglob("*")))
+
+    def test_check_claude_plugin_detects_skill_and_license_drift(self):
+        copied = self.root / "claude-copy"
+        shutil.copytree(ROOT / "src/plugins/claude", copied)
+        builder.check_claude_plugin(copied)
+        skill_path = copied / "skills/coinbase-mcp/SKILL.md"
+        skill_path.write_text(skill_path.read_text() + "\ndrifted\n")
+        with self.assertRaisesRegex(ValueError, "out of sync"):
+            builder.check_claude_plugin(copied)
+        builder.sync_claude_plugin(copied)
+        builder.check_claude_plugin(copied)
+        (copied / "skills/extra.md").write_text("extra\n")
+        with self.assertRaisesRegex(ValueError, "out of sync"):
+            builder.check_claude_plugin(copied)
+        (copied / "skills/extra.md").unlink()
+        (copied / "LICENSE").write_text("drifted\n")
+        with self.assertRaisesRegex(ValueError, "out of sync"):
+            builder.check_claude_plugin(copied)
 
     def test_full_build_lists_and_checksums_all_four_distributions(self):
         output = self.root / "dist"

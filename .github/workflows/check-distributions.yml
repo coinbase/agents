@@ -41,5 +41,5 @@ jobs:
         working-directory: dist/site/downloads
         run: sha256sum --check SHA256SUMS
 
-      - name: Build Claude directory submission
-        run: make claude-submission
+      - name: Check Claude plugin sync
+        run: make check-claude-plugin

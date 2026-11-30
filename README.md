@@ -31,9 +31,9 @@ The portable, Claude Code, and Codex distributions include three skills: the sha
 
 ### Claude directory submission
 
-Run `make claude-submission`. The generated plugin root is `dist-claude-submission/plugin/`. It contains `.claude-plugin/plugin.json`, the `coinbase` and `coinbase-mcp` skills, and all MCP reference files. Canonical skills stay in `skills/`.
+The directory-ready Claude plugin lives at `src/plugins/claude/`, with `.claude-plugin/plugin.json`, `LICENSE`, and synced copies of `coinbase` (without the CLI router row) and `coinbase-mcp` (including all MCP references). Canonical skills remain in `skills/`.
 
-Publish the contents of that directory as regular files at the root of the dedicated `claude-submission` branch in this repository. In the [Anthropic submission portal](https://claude.com/docs/plugins/submit), select `coinbase/agents`, choose `claude-submission` as the branch, and leave **Plugin path** blank. `make` and PR CI only build and validate the directory; neither pushes a branch nor submits a listing.
+After editing `skills/coinbase/` or `skills/coinbase-mcp/`, run `make sync-claude-plugin` to refresh the copies under `src/plugins/claude/`. CI runs `make check-claude-plugin` to fail on drift. In the [Anthropic submission portal](https://claude.com/docs/plugins/submit), select `coinbase/agents`, branch `main`, and set **Plugin path** to `src/plugins/claude`.
 
 ### ChatGPT directory submission
 

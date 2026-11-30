@@ -1,3 +1,7 @@
-.PHONY: claude-submission
-claude-submission:
-	python3 scripts/build-distributions.py --claude-submission dist-claude-submission
+.PHONY: sync-claude-plugin check-claude-plugin
+
+sync-claude-plugin:
+	python3 scripts/build-distributions.py --sync-claude-plugin
+
+check-claude-plugin:
+	python3 scripts/build-distributions.py --check-claude-plugin
