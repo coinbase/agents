@@ -5,7 +5,7 @@ description: Connect hosted Coinbase MCP through native OAuth, verify access, an
 
 # Coinbase MCP
 
-Use the hosted Coinbase MCP product through the harness's native OAuth connection. Portable, Claude, and Codex packages use `https://agents.coinbase.com/mcp`; the ChatGPT package uses `https://agents.coinbase.com/mcp/chatgpt`. Keep the endpoint configured for the selected client; do not replace it with another client's endpoint. No CLI, Node.js, CDP API key, shell access, separate wallet, or custom token helper is required. Installation and authentication do not authorize financial actions.
+Use the hosted Coinbase MCP product through the harness's native OAuth connection. Portable and Codex packages use `https://agents.coinbase.com/mcp`; Claude Code uses `https://agents.coinbase.com/mcp/claude`; ChatGPT uses `https://agents.coinbase.com/mcp/chatgpt`. Keep the endpoint configured for the selected client; do not replace it with another client's endpoint. No CLI, Node.js, CDP API key, shell access, separate wallet, or custom token helper is required. Installation and authentication do not authorize financial actions.
 
 ## Safety before execution
 

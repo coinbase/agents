@@ -266,7 +266,11 @@ class DistributionTests(unittest.TestCase):
         packages = site / "packages"
         for package, config_path, url in (
             ("agent-plugin", "mcp.json", "https://agents.coinbase.com/mcp"),
-            ("claude", ".claude-plugin/plugin.json", "https://agents.coinbase.com/mcp"),
+            (
+                "claude",
+                ".claude-plugin/plugin.json",
+                "https://agents.coinbase.com/mcp/claude",
+            ),
             ("codex", "plugins/coinbase/mcp.json", "https://agents.coinbase.com/mcp"),
             ("chatgpt", "mcp.json", "https://agents.coinbase.com/mcp/chatgpt"),
         ):

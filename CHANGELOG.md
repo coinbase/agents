@@ -2,6 +2,7 @@
 
 ## 0.0.2 — Unreleased
 
+- Connect the Claude Code plugin to `/mcp/claude`. Portable, Codex, and ChatGPT keep their existing endpoints.
 - Document international dated futures in the Coinbase MCP skill, including product discovery, portfolio selection, and preview and retry limits.
 
 - Explain in the `coinbase-mcp` portfolios reference how to fund a perpetuals (`INTX`) portfolio with `coinbase_transfer`: find the `INTX` portfolio, convert USD to USDC when needed, transfer once, verify, and never split or retry a refused transfer. List `INTX` as a `portfolio_type` value.

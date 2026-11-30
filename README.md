@@ -31,7 +31,7 @@ The portable, Claude Code, and Codex distributions include three skills: the sha
 
 ### ChatGPT directory submission
 
-Use `coinbase-chatgpt-vX.Y.Z.zip` for the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission). Its manifest and MCP configuration live under `src/plugins/chatgpt/`; it reuses the canonical icon artwork and ships only the shared router and `coinbase-mcp`, without the x402 guide, because `/mcp/chatgpt` exposes neither CLI nor x402 tools. Source lines marked `<!-- omit: chatgpt -->` are dropped from this package only; the portable, Claude Code, and Codex distributions are unchanged. ChatGPT connects to `https://agents.coinbase.com/mcp/chatgpt` using OAuth; the other distributions retain `https://agents.coinbase.com/mcp`.
+Use `coinbase-chatgpt-vX.Y.Z.zip` for the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission). Its manifest and MCP configuration live under `src/plugins/chatgpt/`; it reuses the canonical icon artwork and ships only the shared router and `coinbase-mcp`, without the x402 guide, because `/mcp/chatgpt` exposes neither CLI nor x402 tools. Source lines marked `<!-- omit: chatgpt -->` are dropped from this package only; the portable, Claude Code, and Codex distributions are unchanged. ChatGPT connects to `https://agents.coinbase.com/mcp/chatgpt` using OAuth.
 
 This package is not a published or approved listing. Publisher/domain verification, approved OAuth access, scans, reviewer access, test cases, and a demo recording must be completed separately. OpenAI's directory covers ChatGPT and Codex; its [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) prohibit execution of money/crypto transfers and investment trades, and currently restrict commerce to physical goods. Trading on `/mcp/chatgpt` requires a Coinbase confirmation card for each order; the shared skills still describe portfolio transfers, which that endpoint does not expose. A separate manifest does not restrict the tools exposed by the MCP server.
 
@@ -45,7 +45,7 @@ From the extracted `coinbase-claude-vX.Y.Z` directory:
 claude --plugin-dir "$PWD"
 ```
 
-Open `/mcp` to authenticate, then load `/coinbase:coinbase`. See [Claude Code's plugin documentation](https://code.claude.com/docs/en/plugins-reference) for persistent installation.
+The plugin connects to `https://agents.coinbase.com/mcp/claude`. Open `/mcp` to authenticate, then load `/coinbase:coinbase`. See [Claude Code's plugin documentation](https://code.claude.com/docs/en/plugins-reference) for persistent installation.
 
 #### Codex
 

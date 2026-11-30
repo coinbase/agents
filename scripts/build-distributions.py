@@ -21,6 +21,7 @@ CHATGPT_SKILL_PRODUCTS = ("coinbase-mcp",)
 CHATGPT_OMITTED_SKILL_FILES = ("coinbase-mcp/references/x402.md",)
 OMIT_MARKER = re.compile(r"<!--\s*omit:\s*([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)\s*-->")
 EXPECTED_MCP_URL = "https://agents.coinbase.com/mcp"
+EXPECTED_CLAUDE_MCP_URL = "https://agents.coinbase.com/mcp/claude"
 EXPECTED_CHATGPT_MCP_URL = "https://agents.coinbase.com/mcp/chatgpt"
 OUTPUT_MARKER = ".coinbase-agents-distributions"
 PRERELEASE_IDENTIFIER = r"(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)"
@@ -352,7 +353,7 @@ def validate_claude(root: Path, version: str) -> None:
         raise ValueError("invalid Claude plugin identity")
     if manifest.get("skills") != "./skills/":
         raise ValueError("invalid Claude skills path")
-    if server != {"type": "http", "url": EXPECTED_MCP_URL}:
+    if server != {"type": "http", "url": EXPECTED_CLAUDE_MCP_URL}:
         raise ValueError("invalid Claude MCP server")
     plugin = get_single_plugin(marketplace, "Claude")
     if (
