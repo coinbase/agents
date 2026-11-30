@@ -1,6 +1,6 @@
 # Coinbase Agents
 
-Skills and plugins for using Coinbase products with AI agents. Start with the [`coinbase` skill](src/plugins/claude/skills/coinbase/SKILL.md), which selects the right product and loads its workflows.
+Skills and plugins for using Coinbase products with AI agents. Start with the [`coinbase` skill](skills/coinbase/SKILL.md), which selects the right product and loads its workflows.
 
 ## Products
 
@@ -9,10 +9,10 @@ Skills and plugins for using Coinbase products with AI agents. Start with the [`
 | Product | Purpose | Entry skill |
 | --- | --- | --- |
 | Coinbase CLI | Local command-line workflows with CDP API-key credentials and approved shell access, including monitoring | [coinbase-cli](skills/coinbase-cli/SKILL.md) |
-| Coinbase MCP | Hosted tools through native OAuth without CLI installation, including eligible international dated futures on supported connections | [coinbase-mcp](src/plugins/claude/skills/coinbase-mcp/SKILL.md) |
+| Coinbase MCP | Hosted tools through native OAuth without CLI installation, including eligible international dated futures on supported connections | [coinbase-mcp](skills/coinbase-mcp/SKILL.md) |
 | Wallet MCP | Wallet account tools (balances, send, swap, signing, x402, batched calls) and third-party plugins through the hosted Wallet MCP server. Source only: not yet in the shared router or generated distributions | [wallet-mcp](skills/wallet-mcp/SKILL.md) |
 
-Each product has one canonical `SKILL.md`, linked above, with capability guides in its `references/` directory. Add a product entry here and in the router when introducing a new product; keep individual capability lists inside that product.
+The shared router stays at `skills/coinbase/`. Each product has one skill at `skills/<product>/SKILL.md`, with capability guides under `skills/<product>/references/`. Add a product entry here and in the router when introducing a new product; keep individual capability lists inside that product.
 
 ## Plugin distributions
 
@@ -25,9 +25,15 @@ This repository is the canonical source for four generated distributions:
 
 Download versioned ZIP or tar archives from [Coinbase Agent Plugin downloads](https://coinbase.github.io/agents/), verify them against `SHA256SUMS`, and extract the package for your client. Plugin-format support does not imply Coinbase OAuth client approval; do not bypass rejected authentication.
 
-For local development, run `python3 scripts/build-distributions.py dist` and use the generated directories under `dist/site/packages/`. The repository root is not an installable plugin. For [Anthropic directory submission](https://claude.com/docs/plugins/submit), select `coinbase/agents` and set **Plugin path** to `src/plugins/claude`. That directory includes only `coinbase` and `coinbase-mcp`, with the Claude-specific endpoint.
+For local development, run `python3 scripts/build-distributions.py dist` and use the generated directories under `dist/site/packages/`. The repository root is not an installable plugin.
 
-The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies the selected skills and their `references/`, adds the CLI row to the shared router when the CLI is included, and rejects links to unselected skills. The ChatGPT distribution omits some material (see below). Installed skills live under the package’s `skills/` directory regardless of source location. Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
+The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies the selected skill directories, including their `references/`, unchanged into the package's `skills/` directory and rejects links to unselected skills. The ChatGPT distribution is the one exception (see below). Source and installed skill layouts match. Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
+
+### Claude directory submission
+
+Run `make claude-submission`. The generated plugin root is `dist-claude-submission/plugin/`. It contains `.claude-plugin/plugin.json`, the `coinbase` and `coinbase-mcp` skills, and all MCP reference files. Canonical skills stay in `skills/`.
+
+Publish the contents of that directory as regular files at the root of the dedicated `claude-submission` branch in this repository. In the [Anthropic submission portal](https://claude.com/docs/plugins/submit), select `coinbase/agents`, choose `claude-submission` as the branch, and leave **Plugin path** blank. `make` and PR CI only build and validate the directory; neither pushes a branch nor submits a listing.
 
 ### ChatGPT directory submission
 
@@ -74,7 +80,7 @@ hermes plugins enable coinbase
 
 Use the plugin key returned by `list` if different. Follow [Hermes's portable-plugin documentation](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/#portable-agent-plugins-v1-packages) and native OAuth setup. Reuse existing connections rather than adding duplicates.
 
-For standalone skills, build or download a generated package and install its complete `skills/` directory using your harness's supported method. Keep each product skill's `references/` directory intact; those guides contain the capability workflows and execution contracts. Generated packages use `skills/<name>/SKILL.md` regardless of the source directory. Replace old combined-product, unqualified capability, or product-prefixed capability skill installs through your harness's supported update/removal flow rather than leaving stale skills alongside `coinbase`, `coinbase-cli`, and `coinbase-mcp`. Preserve unrelated installations and settings.
+For standalone skills, build or download a generated package and install its complete `skills/` directory using your harness's supported method. Keep each product skill's `references/` directory intact; those guides contain the capability workflows and execution contracts. Source and generated packages both use `skills/coinbase/`, `skills/coinbase-cli/`, and `skills/coinbase-mcp/`, with one `SKILL.md` per directory. Replace old combined-product, unqualified capability, or product-prefixed capability skill installs through your harness's supported update/removal flow rather than leaving stale skills alongside `coinbase`, `coinbase-cli`, and `coinbase-mcp`. Preserve unrelated installations and settings.
 
 ## Safety and support
 

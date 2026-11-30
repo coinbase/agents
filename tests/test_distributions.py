@@ -94,9 +94,9 @@ class DistributionTests(unittest.TestCase):
 
     def expected_packaged_skills(self):
         skills = [
-            builder.CLAUDE_SKILLS / "coinbase",
+            ROOT / "skills/coinbase",
             ROOT / "skills/coinbase-cli",
-            builder.CLAUDE_SKILLS / "coinbase-mcp",
+            ROOT / "skills/coinbase-mcp",
         ]
         return {
             Path(skill.name) / path.relative_to(skill): path.read_bytes()
@@ -106,41 +106,20 @@ class DistributionTests(unittest.TestCase):
         }
 
     def test_source_router_and_readme_list_products_not_capability_skills(self):
-        router = builder.CLAUDE_SKILLS / "coinbase/SKILL.md"
+        router = ROOT / "skills/coinbase/SKILL.md"
         self.assertIn("name: coinbase\n", router.read_text())
         for document in (router, ROOT / "README.md"):
             text = document.read_text()
             self.assertIn("| Product |", text)
-            for product in (
-                ("coinbase-mcp",)
-                if document == router
-                else ("coinbase-cli", "coinbase-mcp")
-            ):
+            for product in ("coinbase-cli", "coinbase-mcp"):
                 self.assertIn(f"{product}/SKILL.md", text)
                 self.assertNotIn(f"{product}/{product}/", text)
                 self.assertNotIn(f"{product}-trading/SKILL.md", text)
         for product in ("coinbase-cli", "coinbase-mcp"):
-            entry = (
-                (
-                    builder.CLAUDE_SKILLS
-                    if product == "coinbase-mcp"
-                    else ROOT / "skills"
-                )
-                / product
-                / "SKILL.md"
-            )
+            entry = ROOT / "skills" / product / "SKILL.md"
             self.assertIn(f"name: {product}\n", entry.read_text())
             self.assertIn("](references/trading.md)", entry.read_text())
         builder.validate_links(ROOT)
-
-    def test_claude_directory_is_an_installable_mcp_only_plugin(self):
-        builder.validate_claude(builder.CLAUDE_PLUGIN, self.version)
-        self.assertEqual(
-            {path.name for path in builder.CLAUDE_SKILLS.iterdir()},
-            {"coinbase", "coinbase-mcp"},
-        )
-        router = (builder.CLAUDE_SKILLS / "coinbase/SKILL.md").read_text()
-        self.assertNotIn("coinbase-cli/SKILL.md", router)
 
     def test_chatgpt_uses_channel_mcp_endpoint(self):
         config = builder.load_json(self.chatgpt / "mcp.json")
@@ -204,13 +183,6 @@ class DistributionTests(unittest.TestCase):
         builder.build_claude(claude)
         builder.build_codex(codex, portable)
         expected = self.expected_packaged_skills()
-        router_path = Path("coinbase/SKILL.md")
-        cli_row = (ROOT / "src/plugins/coinbase-cli-router-row.txt").read_bytes()
-        expected[router_path] = (
-            expected[router_path]
-            .replace(b" <!-- coinbase-cli-row -->", b"")
-            .replace(b"| Coinbase MCP |", cli_row + b"| Coinbase MCP |", 1)
-        )
         for package in (portable, claude, codex / "plugins/coinbase"):
             with self.subTest(package=package):
                 builder.validate_skills(package)
@@ -282,6 +254,41 @@ class DistributionTests(unittest.TestCase):
     def test_chatgpt_requires_matching_version(self):
         with self.assertRaisesRegex(ValueError, "identity"):
             builder.validate_chatgpt(self.chatgpt, "99.0.0")
+
+    def test_claude_submission_build_is_standalone_and_mcp_only(self):
+        output = self.root / "submission"
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts/build-distributions.py"),
+                "--claude-submission",
+                str(output),
+            ],
+            check=True,
+        )
+        plugin = output / "plugin"
+        builder.validate_claude(plugin, self.version)
+        self.assertEqual(
+            {path.name for path in (plugin / "skills").iterdir()},
+            {"coinbase", "coinbase-mcp"},
+        )
+        manifest = builder.load_json(plugin / ".claude-plugin/plugin.json")
+        self.assertEqual(
+            manifest["mcpServers"]["coinbase"]["url"],
+            "https://agents.coinbase.com/mcp/claude",
+        )
+        self.assertNotIn(
+            "coinbase-cli", (plugin / "skills/coinbase/SKILL.md").read_text()
+        )
+        source = ROOT / "skills/coinbase-mcp"
+        for path in source.rglob("*.md"):
+            self.assertEqual(
+                (
+                    plugin / "skills/coinbase-mcp" / path.relative_to(source)
+                ).read_bytes(),
+                path.read_bytes(),
+            )
+        self.assertFalse(any(path.is_symlink() for path in plugin.rglob("*")))
 
     def test_full_build_lists_and_checksums_all_four_distributions(self):
         output = self.root / "dist"

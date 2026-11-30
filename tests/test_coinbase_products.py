@@ -2,9 +2,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
-SKILLS = ROOT / "skills"
-CLAUDE_SKILLS = ROOT / "src/plugins/claude/skills"
+SKILLS = Path(__file__).resolve().parents[1] / "skills"
 PRODUCTS = ("coinbase-cli", "coinbase-mcp")
 CAPABILITIES = {
     "market-data",
@@ -19,7 +17,7 @@ CAPABILITIES = {
 
 class CoinbaseProductsTests(unittest.TestCase):
     def skill_text(self, product, capability=None):
-        directory = (CLAUDE_SKILLS if product == "coinbase-mcp" else SKILLS) / product
+        directory = SKILLS / product
         document = f"references/{capability}.md" if capability else "SKILL.md"
         return (directory / document).read_text()
 
@@ -29,9 +27,7 @@ class CoinbaseProductsTests(unittest.TestCase):
             capabilities = CAPABILITIES | (
                 {"watch"} if product == "coinbase-cli" else set()
             )
-            directory = (
-                CLAUDE_SKILLS if product == "coinbase-mcp" else SKILLS
-            ) / product
+            directory = SKILLS / product
             self.assertEqual(
                 {path.name for path in directory.iterdir()},
                 {"SKILL.md", "references"},
@@ -59,15 +55,11 @@ class CoinbaseProductsTests(unittest.TestCase):
                     if capability in {"equities", "futures"}:
                         self.assertIn("](trading.md)", text)
         self.assertEqual(
+            {path.relative_to(SKILLS) for path in SKILLS.rglob("SKILL.md")},
             {
-                path.parent.name
-                for root in (SKILLS, CLAUDE_SKILLS)
-                for path in root.rglob("SKILL.md")
-            },
-            {
-                "coinbase",
-                *PRODUCTS,
-                "wallet-mcp",
+                Path("coinbase/SKILL.md"),
+                *(Path(product) / "SKILL.md" for product in PRODUCTS),
+                Path("wallet-mcp/SKILL.md"),
             },
         )
 
@@ -95,7 +87,7 @@ class CoinbaseProductsTests(unittest.TestCase):
             "https://accounts.coinbase.com/security/connections",
         ):
             self.assertIn(marker, mcp)
-        for path in (CLAUDE_SKILLS / "coinbase-mcp").rglob("*.md"):
+        for path in (SKILLS / "coinbase-mcp").rglob("*.md"):
             self.assertNotIn("```sh", path.read_text())
             self.assertNotIn("npm install", path.read_text())
 

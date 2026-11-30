@@ -5,7 +5,6 @@ import gzip
 import hashlib
 import html
 import json
-import posixpath
 import re
 import shutil
 import stat
@@ -13,13 +12,10 @@ import tarfile
 import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
-from collections.abc import Collection
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-CLAUDE_PLUGIN = ROOT / "src/plugins/claude"
-CLAUDE_SKILLS = CLAUDE_PLUGIN / "skills"
 COINBASE_SKILL_PRODUCTS = ("coinbase-cli", "coinbase-mcp")
 CHATGPT_SKILL_PRODUCTS = ("coinbase-mcp",)
 CHATGPT_OMITTED_SKILL_FILES = ("coinbase-mcp/references/x402.md",)
@@ -106,11 +102,11 @@ def copy_skills(
     omitted_files: tuple[str, ...] = (),
 ) -> None:
     source_root = ROOT / "skills"
-    if source_root.is_symlink() or CLAUDE_SKILLS.is_symlink() or not products:
+    if source_root.is_symlink() or not products:
         raise ValueError(
             "skills require a regular source directory and selected products"
         )
-    router = CLAUDE_SKILLS / "coinbase"
+    router = source_root / "coinbase"
     if router.is_symlink() or not (router / "SKILL.md").is_file():
         raise ValueError(f"invalid shared router skill: {router}")
     selected = {"coinbase": router}
@@ -119,7 +115,7 @@ def copy_skills(
             raise ValueError(f"invalid skill product: {product}")
         if product in selected:
             raise ValueError(f"duplicate skill selection: {product}")
-        source = (CLAUDE_SKILLS if product == "coinbase-mcp" else source_root) / product
+        source = source_root / product
         if (
             source.is_symlink()
             or not source.is_dir()
@@ -127,29 +123,27 @@ def copy_skills(
         ):
             raise ValueError(f"invalid product skill directory: {source}")
         selected[product] = source
+    selected_roots = tuple(source.resolve() for source in selected.values())
     omitted = set()
     for relative in omitted_files:
-        path = Path(relative)
-        root = selected.get(path.parts[0]) if path.parts else None
+        path = (source_root / relative).resolve()
         if (
-            root is None
-            or ".." in path.parts
-            or path.name == "SKILL.md"
-            or not (root / Path(*path.parts[1:])).is_file()
+            path.name == "SKILL.md"
+            or not path.is_file()
+            or not any(path.is_relative_to(root) for root in selected_roots)
         ):
             raise ValueError(f"invalid omitted skill file: {relative}")
         omitted.add(path)
     for source in selected.values():
-        validate_selected_skill_links(source, selected.keys(), distribution, omitted)
+        validate_selected_skill_links(source, selected_roots, distribution, omitted)
     target.mkdir(parents=True)
     for name, source in selected.items():
         copy_tree(source, target / name)
         if distribution is None:
             continue
         for path in source.rglob("*"):
-            relative = Path(name) / path.relative_to(source)
-            packaged = target / relative
-            if relative in omitted:
+            packaged = target / name / path.relative_to(source)
+            if path.resolve() in omitted:
                 packaged.unlink()
             elif path.suffix == ".md":
                 text = path.read_text()
@@ -157,36 +151,23 @@ def copy_skills(
                 if rendered != text:
                     packaged.write_text(rendered)
 
-    router_path = target / "coinbase/SKILL.md"
-    text = router_path.read_text()
-    marker = " <!-- coinbase-cli-row -->"
-    if "coinbase-cli" in selected and marker in text:
-        cli_row = (ROOT / "src/plugins/coinbase-cli-router-row.txt").read_text()
-        router_path.write_text(
-            text.replace(marker, "").replace(
-                "| Coinbase MCP |", cli_row + "| Coinbase MCP |", 1
-            )
-        )
-    validate_links(target)
-
 
 def validate_selected_skill_links(
     source: Path,
-    selected_names: Collection[str],
+    selected_roots: tuple[Path, ...],
     distribution: str | None = None,
     omitted: set[Path] = frozenset(),
 ) -> None:
     for document in source.rglob("*.md"):
-        relative = Path(source.name) / document.relative_to(source)
-        if relative in omitted:
+        if document.resolve() in omitted:
             continue
         text = distribution_text(document.read_text(), distribution)
         for raw in re.findall(r"\]\(([^)]+)\)", text):
             path = raw.split("#", 1)[0]
             if not path or "://" in path or path.startswith("mailto:"):
                 continue
-            resolved = Path(posixpath.normpath(relative.parent / path))
-            if not resolved.parts or resolved.parts[0] not in selected_names:
+            resolved = (document.parent / path).resolve()
+            if not any(resolved.is_relative_to(root) for root in selected_roots):
                 raise ValueError(f"link outside selected skills: {document} -> {raw}")
             if resolved in omitted:
                 raise ValueError(f"link to omitted skill file: {document} -> {raw}")
@@ -235,18 +216,34 @@ def build_chatgpt(target: Path) -> None:
     icon.write(icon_path, encoding="unicode")
 
 
-def build_claude(target: Path) -> None:
+def build_claude(target: Path, *, submission: bool = False) -> None:
     manifest_dir = target / ".claude-plugin"
     manifest_dir.mkdir(parents=True)
+    copy_file(ROOT / "src/plugins/claude/plugin.json", manifest_dir / "plugin.json")
     copy_file(
-        CLAUDE_PLUGIN / ".claude-plugin/plugin.json", manifest_dir / "plugin.json"
-    )
-    copy_file(
-        CLAUDE_PLUGIN / ".claude-plugin/marketplace.json",
+        ROOT / "src/plugins/claude/marketplace.json",
         manifest_dir / "marketplace.json",
     )
-    copy_skills(target / "skills")
-    copy_common(target)
+    if submission:
+        manifest_path = manifest_dir / "plugin.json"
+        manifest = load_json(manifest_path)
+        manifest["description"] = (
+            "Coinbase workflows through remote MCP. Financial actions require explicit authorization."
+        )
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+        marketplace_path = manifest_dir / "marketplace.json"
+        marketplace = load_json(marketplace_path)
+        get_single_plugin(marketplace, "Claude")["description"] = (
+            "Coinbase MCP workflows for Claude"
+        )
+        marketplace_path.write_text(json.dumps(marketplace, indent=2) + "\n")
+        copy_skills(
+            target / "skills", ("coinbase-mcp",), distribution="claude-submission"
+        )
+        copy_common(target, "claude")
+    else:
+        copy_skills(target / "skills")
+        copy_common(target)
 
 
 def build_codex(target: Path, portable: Path) -> None:
@@ -460,6 +457,11 @@ def write_index(site: Path, version: str, archives: list[Path]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--claude-submission",
+        action="store_true",
+        help="build only the Claude directory plugin",
+    )
     args = parser.parse_args()
 
     manifest = load_json(ROOT / "src/plugins/portable/plugin.json")
@@ -467,8 +469,8 @@ def main() -> None:
     if not SEMVER.fullmatch(version):
         raise ValueError(f"invalid semantic version: {version}")
 
-    claude = load_json(CLAUDE_PLUGIN / ".claude-plugin/plugin.json")
-    marketplace = load_json(CLAUDE_PLUGIN / ".claude-plugin/marketplace.json")
+    claude = load_json(ROOT / "src/plugins/claude/plugin.json")
+    marketplace = load_json(ROOT / "src/plugins/claude/marketplace.json")
     marketplace_plugin = get_single_plugin(marketplace, "Claude")
     if claude.get("version") != version or marketplace_plugin.get("version") != version:
         raise ValueError("distribution versions do not match")
@@ -488,6 +490,11 @@ def main() -> None:
         shutil.rmtree(output)
     output.mkdir(parents=True)
     (output / OUTPUT_MARKER).touch()
+    if args.claude_submission:
+        plugin = output / "plugin"
+        build_claude(plugin, submission=True)
+        validate_claude(plugin, version)
+        return
     packages = output / "site/packages"
     downloads = output / "site/downloads"
     packages.mkdir(parents=True)
@@ -501,7 +508,6 @@ def main() -> None:
     build_claude(claude_target)
     build_codex(codex_target, portable)
     build_chatgpt(chatgpt_target)
-    validate_claude(CLAUDE_PLUGIN, version)
     validate_portable(portable, version)
     validate_claude(claude_target, version)
     validate_codex(codex_target, version)

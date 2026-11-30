@@ -6,7 +6,7 @@
     {
       "name": "coinbase",
       "source": "./",
-      "description": "Coinbase MCP workflows for Claude",
+      "description": "Shared Coinbase MCP and CLI workflows for Claude Code",
       "version": "0.0.2",
       "license": "MIT"
     }

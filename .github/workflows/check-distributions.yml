@@ -40,3 +40,6 @@ jobs:
       - name: Verify checksums
         working-directory: dist/site/downloads
         run: sha256sum --check SHA256SUMS
+
+      - name: Build Claude directory submission
+        run: make claude-submission
