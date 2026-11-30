@@ -5,4 +5,4 @@ sync-claude-plugin:
 
 check-claude-plugin: sync-claude-plugin
 	git diff --exit-code -- src/plugins/claude
-	test -z "$$(git status --porcelain -- src/plugins/claude)"
+	test -z "$$(git status --porcelain --untracked-files=all -- src/plugins/claude)"
