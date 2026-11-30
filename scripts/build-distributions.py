@@ -270,6 +270,10 @@ def sync_claude_plugin(plugin_root: Path | None = None) -> None:
         license_target = target / "LICENSE"
         if license_target.is_symlink():
             license_target.unlink()
+        elif license_target.is_dir():
+            raise ValueError(
+                f"Claude plugin LICENSE path cannot be a directory: {license_target}"
+            )
         copy_file(ROOT / "LICENSE", license_target)
     version = load_json(ROOT / "src/plugins/portable/plugin.json").get("version", "")
     validate_claude(target, version)
