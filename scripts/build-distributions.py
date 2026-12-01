@@ -231,6 +231,7 @@ def build_claude(target: Path) -> None:
         ROOT / "src/plugins/claude/.claude-plugin/marketplace.json",
         manifest_dir / "marketplace.json",
     )
+    copy_file(CLAUDE_PLUGIN_ROOT / ".claude-plugin/icon.png", manifest_dir / "icon.png")
     copy_skills(target / "skills")
     copy_common(target)
 
@@ -401,6 +402,24 @@ def validate_claude(root: Path, version: str) -> None:
         raise ValueError("invalid Claude skills path")
     if server != {"type": "http", "url": EXPECTED_CLAUDE_MCP_URL}:
         raise ValueError("invalid Claude MCP server")
+    if manifest.get("privacyPolicyUrl") != "https://www.coinbase.com/legal/privacy":
+        raise ValueError("invalid Claude privacy policy URL")
+    if manifest.get("icon") != "./.claude-plugin/icon.png":
+        raise ValueError("invalid Claude listing icon path")
+    icon = root / manifest["icon"]
+    if not icon.is_file() or icon.stat().st_size >= 2_000_000:
+        raise ValueError("Claude listing icon must be a PNG under 2 MB")
+    with icon.open("rb") as image:
+        header = image.read(24)
+    if (
+        not header.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR")
+        or len(header) != 24
+    ):
+        raise ValueError("invalid Claude listing PNG header")
+    width = int.from_bytes(header[16:20], "big")
+    height = int.from_bytes(header[20:24], "big")
+    if width != height or not 512 <= width <= 2048:
+        raise ValueError("Claude listing icon must be square and 512–2048 pixels")
     plugin = get_single_plugin(marketplace, "Claude")
     if (
         marketplace.get("name") != "coinbase-agents"

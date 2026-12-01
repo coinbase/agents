@@ -35,6 +35,8 @@ The directory-ready Claude plugin lives at `src/plugins/claude/`, with `.claude-
 
 After editing `skills/coinbase/` or `skills/coinbase-mcp/`, run `make sync-claude-plugin` to refresh the copies under `src/plugins/claude/`. CI runs `make check-claude-plugin` to fail on drift. In the [Anthropic submission portal](https://claude.com/docs/plugins/submit), select `coinbase/agents`, branch `main`, and set **Plugin path** to `src/plugins/claude`.
 
+The listing icon is a PNG of the existing Coinbase mark from `assets/coinbase.svg`. Anthropic imports it only on the first save or submission; updating the repository does not replace an existing listing icon.
+
 ### ChatGPT directory submission
 
 Use `coinbase-chatgpt-vX.Y.Z.zip` for the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission). Its manifest and MCP configuration live under `src/plugins/chatgpt/`; it reuses the canonical icon artwork and ships only the shared router and `coinbase-mcp`, without the x402 guide, because `/mcp/chatgpt` exposes neither CLI nor x402 tools. Source lines marked `<!-- omit: chatgpt -->` are dropped from this package only; the portable, Claude Code, and Codex distributions are unchanged. ChatGPT connects to `https://agents.coinbase.com/mcp/chatgpt` using OAuth.

@@ -322,6 +322,24 @@ class DistributionTests(unittest.TestCase):
                     builder.sync_claude_plugin(target)
                 self.assertTrue(marker.is_file())
 
+    def test_claude_listing_metadata_and_icon_are_packaged(self):
+        plugin = self.root / "claude"
+        builder.build_claude(plugin)
+        builder.validate_claude(plugin, self.version)
+        manifest = builder.load_json(plugin / ".claude-plugin/plugin.json")
+        self.assertEqual(
+            manifest["privacyPolicyUrl"], "https://www.coinbase.com/legal/privacy"
+        )
+        self.assertEqual(manifest["icon"], "./.claude-plugin/icon.png")
+        icon = plugin / manifest["icon"]
+        self.assertEqual(
+            icon.read_bytes(),
+            (builder.CLAUDE_PLUGIN_ROOT / manifest["icon"]).read_bytes(),
+        )
+        icon.unlink()
+        with self.assertRaisesRegex(ValueError, "listing icon"):
+            builder.validate_claude(plugin, self.version)
+
     def test_full_build_lists_and_checksums_all_four_distributions(self):
         output = self.root / "dist"
         subprocess.run(

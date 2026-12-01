@@ -5,6 +5,8 @@
   "author": { "name": "Coinbase" },
   "homepage": "https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/coinbase-mcp",
   "repository": "https://github.com/coinbase/agents",
+  "icon": "./.claude-plugin/icon.png",
+  "privacyPolicyUrl": "https://www.coinbase.com/legal/privacy",
   "license": "MIT",
   "skills": "./skills/",
   "mcpServers": {
