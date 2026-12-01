@@ -363,7 +363,26 @@ def validate_portable(
 
 def validate_chatgpt(root: Path, version: str) -> None:
     validate_portable(root, version, expected_mcp_url=EXPECTED_CHATGPT_MCP_URL)
-    interface = load_json(root / "plugin.json")["extensions"]["com.openai"]["interface"]
+    openai = load_json(root / "plugin.json")["extensions"]["com.openai"]
+    interface = openai["interface"]
+    if "publication" in interface:
+        raise ValueError(
+            "ChatGPT publication must sit under extensions.com.openai, not interface"
+        )
+    publication = openai.get("publication")
+    countries = publication.get("countries") if isinstance(publication, dict) else None
+    if (
+        not isinstance(countries, list)
+        or not countries
+        or any(
+            not isinstance(code, str) or not re.fullmatch(r"[A-Z]{2}", code)
+            for code in countries
+        )
+    ):
+        raise ValueError(
+            "ChatGPT publication.countries must be a non-empty list of "
+            "ISO-3166-1 alpha-2 country codes"
+        )
     if not 1 <= len(interface.get("shortDescription", "")) <= 30:
         raise ValueError("ChatGPT shortDescription must be 1–30 characters")
     for field in ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL"):

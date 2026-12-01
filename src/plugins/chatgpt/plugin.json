@@ -29,6 +29,9 @@
           "Help me rebalance my portfolio to new target allocations.",
           "Help me scale into a position with limit orders at a few price levels below today's price."
         ]
+      },
+      "publication": {
+        "countries": ["US"]
       }
     }
   }

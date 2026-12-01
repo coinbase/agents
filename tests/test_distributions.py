@@ -41,7 +41,10 @@ class DistributionTests(unittest.TestCase):
     def test_chatgpt_listing_metadata(self):
         builder.validate_chatgpt(self.chatgpt, self.version)
         manifest = builder.load_json(self.chatgpt / "plugin.json")
-        interface = manifest["extensions"]["com.openai"]["interface"]
+        openai = manifest["extensions"]["com.openai"]
+        interface = openai["interface"]
+        self.assertNotIn("publication", interface)
+        self.assertEqual(openai["publication"], {"countries": ["US"]})
         self.assertEqual(interface["category"], "Finance")
         expected = {
             "websiteURL": "https://www.coinbase.com",
@@ -53,6 +56,33 @@ class DistributionTests(unittest.TestCase):
         }
         for field, value in expected.items():
             self.assertEqual(interface[field], value)
+
+    def test_chatgpt_rejects_invalid_publication_countries(self):
+        path = self.chatgpt / "plugin.json"
+        base = builder.load_json(path)
+        for publication in (
+            None,
+            {},
+            {"countries": []},
+            {"countries": ["us"]},
+            {"countries": ["USA"]},
+        ):
+            with self.subTest(publication=publication):
+                manifest = json.loads(json.dumps(base))
+                if publication is None:
+                    manifest["extensions"]["com.openai"].pop("publication", None)
+                else:
+                    manifest["extensions"]["com.openai"]["publication"] = publication
+                path.write_text(json.dumps(manifest))
+                with self.assertRaisesRegex(ValueError, "publication\\.countries"):
+                    builder.validate_chatgpt(self.chatgpt, self.version)
+        nested = json.loads(json.dumps(base))
+        nested["extensions"]["com.openai"]["interface"]["publication"] = {
+            "countries": ["US"]
+        }
+        path.write_text(json.dumps(nested))
+        with self.assertRaisesRegex(ValueError, "not interface"):
+            builder.validate_chatgpt(self.chatgpt, self.version)
 
     def test_chatgpt_listing_describes_only_remote_mcp(self):
         manifest = builder.load_json(self.chatgpt / "plugin.json")

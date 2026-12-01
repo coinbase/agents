@@ -2,6 +2,7 @@
 
 ## 0.0.2 — Unreleased
 
+- Restrict the ChatGPT plugin publication country allowlist (`extensions.com.openai.publication.countries`) to `["US"]` and validate it in the distribution builder.
 - Add a Coinbase PNG listing icon, privacy policy, support, documentation, and terms of service URLs to the Claude manifest.
 - Make `src/plugins/claude/` a directory-ready Claude plugin with `.claude-plugin/plugin.json` and synced copies of `coinbase` and `coinbase-mcp` (without moving canonical `skills/`), backed by `make sync-claude-plugin` and CI drift check `make check-claude-plugin`.
 - Connect the Claude Code plugin to `/mcp/claude`. Portable, Codex, and ChatGPT keep their existing endpoints.
