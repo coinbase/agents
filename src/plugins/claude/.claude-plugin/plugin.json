@@ -7,6 +7,9 @@
   "repository": "https://github.com/coinbase/agents",
   "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://www.coinbase.com/legal/privacy",
+  "supportUrl": "https://help.coinbase.com/en",
+  "documentationUrl": "https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/coinbase-mcp",
+  "termsOfServiceUrl": "https://www.coinbase.com/legal/user_agreement/united_states",
   "license": "MIT",
   "skills": "./skills/",
   "mcpServers": {

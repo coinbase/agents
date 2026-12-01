@@ -2,7 +2,7 @@
 
 ## 0.0.2 — Unreleased
 
-- Add a Coinbase PNG listing icon and privacy policy URL to the Claude manifest.
+- Add a Coinbase PNG listing icon, privacy policy, support, documentation, and terms of service URLs to the Claude manifest.
 - Make `src/plugins/claude/` a directory-ready Claude plugin with `.claude-plugin/plugin.json` and synced copies of `coinbase` and `coinbase-mcp` (without moving canonical `skills/`), backed by `make sync-claude-plugin` and CI drift check `make check-claude-plugin`.
 - Connect the Claude Code plugin to `/mcp/claude`. Portable, Codex, and ChatGPT keep their existing endpoints.
 - Document international dated futures in the Coinbase MCP skill, including product discovery, portfolio selection, and preview and retry limits.

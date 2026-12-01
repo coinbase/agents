@@ -404,6 +404,19 @@ def validate_claude(root: Path, version: str) -> None:
         raise ValueError("invalid Claude MCP server")
     if manifest.get("privacyPolicyUrl") != "https://www.coinbase.com/legal/privacy":
         raise ValueError("invalid Claude privacy policy URL")
+    for field, url in (
+        ("supportUrl", "https://help.coinbase.com/en"),
+        (
+            "documentationUrl",
+            "https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/coinbase-mcp",
+        ),
+        (
+            "termsOfServiceUrl",
+            "https://www.coinbase.com/legal/user_agreement/united_states",
+        ),
+    ):
+        if manifest.get(field) != url:
+            raise ValueError(f"invalid Claude {field}")
     if manifest.get("icon") != "./.claude-plugin/icon.png":
         raise ValueError("invalid Claude listing icon path")
     icon = root / manifest["icon"]

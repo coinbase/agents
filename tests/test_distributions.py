@@ -330,6 +330,15 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(
             manifest["privacyPolicyUrl"], "https://www.coinbase.com/legal/privacy"
         )
+        self.assertEqual(manifest["supportUrl"], "https://help.coinbase.com/en")
+        self.assertEqual(
+            manifest["documentationUrl"],
+            "https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/coinbase-mcp",
+        )
+        self.assertEqual(
+            manifest["termsOfServiceUrl"],
+            "https://www.coinbase.com/legal/user_agreement/united_states",
+        )
         self.assertEqual(manifest["icon"], "./.claude-plugin/icon.png")
         icon = plugin / manifest["icon"]
         self.assertEqual(
