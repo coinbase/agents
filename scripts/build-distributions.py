@@ -411,10 +411,12 @@ def validate_claude(root: Path, version: str) -> None:
         raise ValueError("Claude listing icon must be a PNG under 2 MB")
     with icon.open("rb") as image:
         header = image.read(24)
-    if (
-        not header.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR")
-        or len(header) != 24
-    ):
+        if len(header) != 24:
+            raise ValueError("invalid Claude listing PNG header")
+        image.seek(-12, 2)
+        if image.read(12) != b"\x00\x00\x00\x00IEND\xaeB`\x82":
+            raise ValueError("Claude listing icon is missing its PNG end chunk")
+    if not header.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"):
         raise ValueError("invalid Claude listing PNG header")
     width = int.from_bytes(header[16:20], "big")
     height = int.from_bytes(header[20:24], "big")

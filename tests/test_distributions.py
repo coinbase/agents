@@ -336,6 +336,9 @@ class DistributionTests(unittest.TestCase):
             icon.read_bytes(),
             (builder.CLAUDE_PLUGIN_ROOT / manifest["icon"]).read_bytes(),
         )
+        icon.write_bytes(icon.read_bytes()[:24])
+        with self.assertRaisesRegex(ValueError, "PNG end chunk"):
+            builder.validate_claude(plugin, self.version)
         icon.unlink()
         with self.assertRaisesRegex(ValueError, "listing icon"):
             builder.validate_claude(plugin, self.version)
