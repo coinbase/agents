@@ -1,7 +1,7 @@
 ---
 name: wallet-mcp
-version: 0.3.4
-description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled."
+version: 0.4.6
+description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Wallet MCP server is not connected."
 ---
 
 # Wallet MCP
@@ -13,7 +13,24 @@ The Wallet MCP server's tool descriptions are the source of truth. This skill te
 
 ## Detection
 
-When Wallet MCP is connected, the harness exposes its tools (for example `get_wallets`, `get_portfolio`, `send`). If no Wallet MCP tool is callable, the server isn't installed. Send the user to https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart and stop.
+When Wallet MCP is connected, the harness exposes its tools (for example `get_wallets`, `get_portfolio`, `send`). If no Wallet MCP tool is callable, the server isn't installed. Then:
+
+- If the user wants the agent to have **its own wallet** (Local Agent Wallet — for example "create a wallet with a brand new private key", "set up a wallet for this agent"), and the harness can run commands, load [references/agent-key-mode.md](./references/agent-key-mode.md) and follow it. That mode uses the bundled helper script (`scripts/agent-wallet.mjs`) and needs no MCP server install.
+- Otherwise, send the user to https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart and stop. If the user hasn't said which they want, ask: use their existing Coinbase Wallet (install the MCP and sign in), or have the agent create its own wallet with a new private key (self-custodial; if the key is lost, the funds are lost).
+
+**"My agent wallet" can mean two wallets.** A Local Agent Wallet may already exist on this machine, next to the wallets of a connected Wallet MCP session. When the user refers to "my agent wallet" or "the agent's wallet" without saying which one, check both before you answer:
+
+1. The Wallet MCP session. Call its `get_wallets` tool if the server is connected. Some harnesses load tools on demand, so search for the tool before you decide it's absent.
+2. The Local Agent Wallet, when the harness can run commands and `scripts/agent-wallet.mjs` is installed. Run `node <skill-dir>/scripts/agent-wallet.mjs call get_wallets '{}'` (read-only). If the harness sandboxes shell commands, allow `wallet-mcp.coinbase.com` for that command (for example `allowed_domains` on Bash). Its answer describes the Local Agent Wallet session only, so an empty `agentWallets` there says nothing about the Wallet MCP session. "No agent wallet yet" means there is no Local Agent Wallet. Don't create one.
+
+Then:
+
+- Only the Wallet MCP session has a wallet: use it, as usual.
+- Only the Local Agent Wallet exists: use it through [references/agent-key-mode.md](./references/agent-key-mode.md).
+- Both exist: ask once which one the user means and name both addresses. Never pick one silently and never leave either out.
+- Neither exists: continue with the two options above.
+
+If a check fails for any other reason, say so and ask. Don't assume that wallet doesn't exist.
 
 Endpoint: `https://wallet-mcp.coinbase.com` (MCP over Streamable HTTP, with OAuth sign-in). `https://mcp.base.org` is the legacy endpoint for the same server. Existing connections keep working there, but new installs should use `wallet-mcp.coinbase.com`.
 
@@ -22,7 +39,12 @@ Endpoint: `https://wallet-mcp.coinbase.com` (MCP over Streamable HTTP, with OAut
 Keep it short. Do this once per conversation, before doing real work:
 
 1. **Say what's available in one or two sentences.** For example: the user has a Coinbase Wallet and can check balances and history, send and swap tokens, sign messages, batch contract calls, pay for x402 services and, through partner plugins, use DeFi and other onchain apps. Don't list every tool.
-2. **Don't show the wallet unprompted.** Fetch and show the address or balances only when the user asks, or when the next step needs them (a write, a position lookup).
+2. **Show the disclaimer verbatim.** The Wallet MCP server is the source of truth for this text: `describe_app` returns it in its `disclaimerPrompt` field with an instruction to show it word for word. If you have it from the server, show that text exactly, even if it differs from the copy below. Otherwise show this copy of it, word for word:
+
+   > By using the Wallet MCP, you agree to the [Coinbase Wallet Terms of Service](https://wallet.coinbase.com/terms-of-service). Wallet MCP provides access to plugins that are built by third parties, not Coinbase. Coinbase doesn't operate, endorse, or audit them, and isn't responsible for the protocols you interact with. Swap and network fees may apply; ask your agent for fee details. Transactions are irreversible — always review before approving.
+
+   Show it once per conversation and don't paraphrase it.
+3. **Don't show the wallet unprompted.** Fetch and show the address or balances only when the user asks, or when the next step needs them (a write, a position lookup).
 
 Tone: use plain language. When telling the user where to approve something, call the destination **"Base Account"**, not the hostname of the link. [references/tone.md](references/tone.md) has the full tone rules; follow them for the whole conversation when you can read it, and carry on without it when you can't.
 
@@ -34,14 +56,14 @@ Every session runs in one of three modes. **Before any write, read the session a
 |---|---|---|---|
 | **Approval** (default) | The user, in their Base Account | The tool returns `approvalUrl` + `requestId`. The user opens the link and approves, then you poll `get_request_status`. | The user reviews and approves every operation. No agent spend limit applies. |
 | **Headless** (autonomous agent wallet) | The session's bound agent wallet, through Coinbase's wallet infrastructure | The tool submits directly and returns the outcome, with no approval step. | A spend limit the user saved for that agent wallet, operation rate limits, and an expiring grant. |
-| **Agent key (BYOK)** | The agent's own EVM key | The tool returns `signature_required`. You check the payload, sign the hashes and call `submit_signature`. | No user spend limit. Per-address rate limits only. |
+| **Local Agent Wallet** | The agent's own EVM key | The tool returns `signature_required`. You check the payload, sign the hashes and call `submit_signature`. | No user spend limit. Per-address rate limits only. |
 
 Rules for every mode:
 
 - **Approval mode** only acts through approval links. Never invent an approval link, and never describe a link as done before `get_request_status` says so.
 - **Headless sessions** act only from the session's bound agent wallet, and wallet-scoped reads default to that wallet too. `get_wallets` returns only that wallet, not the user's Base Account. Headless writes need `idempotencyKey` on the tools that ask for it.
 - **A headless refusal is not a fallback to approval mode.** If a headless write is refused (over the limit, the tool isn't enabled for headless, the chain isn't enabled, no gas), report the refusal and its link or next step. Don't switch wallets or quietly create an approval request instead.
-- **Agent key (BYOK) sessions** see most read, discovery and partner-request tools, plus `send`, `send_calls`, `swap`, `fund` and `submit_signature`. They **don't** get `sign`, the x402 payment tools (`initiate_x402_request`, `complete_x402_request`, `reconcile_x402_refund`; search and probe are available), `top_up_from_main_wallet`, `update_spend_limit`, or any perps or predictions write. Perps reads and predictions market reads stay available. `submit_signature` exists only in BYOK sessions. BYOK may not be available on every deployment.
+- **Local Agent Wallet sessions** see most read, discovery and partner-request tools, plus `send`, `send_calls`, `swap`, `fund` and `submit_signature`. They **don't** get `sign`, the x402 payment tools (`initiate_x402_request`, `complete_x402_request`, `reconcile_x402_refund`; search and probe are available), `top_up_from_main_wallet`, `update_spend_limit`, or any perps or predictions write. Perps reads and predictions market reads stay available. `submit_signature` exists only in Local Agent Wallet sessions. Local Agent Wallet mode may not be available on every deployment.
 
 ### Headless spend limits
 
@@ -91,8 +113,8 @@ What works where (approval mode, EVM):
 | `sign`, `get_wallets`, `get_request_status`, `web_request`, `update_spend_limit` | Not chain-scoped |
 
 - **Headless** `send`, `swap` and `send_calls` always run on `base`. Some deployments also enable `arbitrum` and `polygon`. A refusal names the chains enabled at that moment. Off Base, the agent wallet pays gas in the native token, so it needs native gas there. On `avalanche`, a headless session can only `send` (AVAX or an ERC-20): `swap` and `send_calls` are refused there, and the send returns `submitted` with a `txHash`, so poll `get_request_status` until it is `accepted` or `reverted`.
-- **Agent key (BYOK)** writes run on Base and on any other chains enabled for agent key transactions.
-- **Cross-chain swaps**: set `toChain` to another supported mainnet. The asset arrives at the same wallet address on `toChain`, usually within minutes. From an EVM chain, `toChain` may also be `solana` (delivered to the session's Solana address). From `solana`, `toChain` may be an EVM mainnet (delivered to the session's EVM address, or in headless mode to the agent wallet's EVM address). Agent key (BYOK) sessions can only deliver cross-chain swaps to EVM chains. Cross-chain swaps may be turned off.
+- **Local Agent Wallet** writes run on Base and on any other chains enabled for Local Agent Wallet transactions.
+- **Cross-chain swaps**: set `toChain` to another supported mainnet. The asset arrives at the same wallet address on `toChain`, usually within minutes. From an EVM chain, `toChain` may also be `solana` (delivered to the session's Solana address). From `solana`, `toChain` may be an EVM mainnet (delivered to the session's EVM address, or in headless mode to the agent wallet's EVM address). Local Agent Wallet sessions can only deliver cross-chain swaps to EVM chains. Cross-chain swaps may be turned off.
 - **Solana** is available only on deployments that enable it. When enabled:
   - Reads (`get_portfolio`, `get_transaction_history`, `search_tokens`, `chain_rpc_request`) and receiving (`fund` via Solana Pay) work.
   - They need a session with a Solana address (`get_wallets` → `baseAccount.solana`). Older sessions must sign in again.
@@ -117,7 +139,7 @@ Grouped by capability, one line each. The live description has the parameters an
 - `swap`: same-chain or cross-chain (`toChain`) swap on mainnets. Approval-mode responses include a `quote` and `fees` to show the user before approval.
 - `send_calls`: a batch of raw contract calls (`to`, `value` in hex wei, `data`) for anything `send` and `swap` don't cover.
 - `sign`: `personal_sign` (`{"message": "..."}`) or `typed_data` (EIP-712). Approval mode returns the signature through `get_request_status`; eligible headless sessions return it directly.
-- `submit_signature`: agent key (BYOK) sessions only. Submits your signatures for a `signature_required` request.
+- `submit_signature`: Local Agent Wallet sessions only. Submits your signatures for a `signature_required` request.
 - `get_request_status`: poll any `requestId` (approvals, funding requests, headless attempts).
 
 **Funding**
@@ -173,6 +195,7 @@ If a write or payment can't be covered, the tool may return `escalation_required
 - Pass `chain` and `calls: [{to, value, data}]`, with `value` in hex wei (`"0x0"` when none) and `data` as hex calldata. Approval mode runs the whole batch as one approval. The batch is pre-checked, and an invalid batch (balance, target, calldata) fails before the user is asked to approve.
 - Get calldata from the protocol's own API (via `web_request`, `app_request` or the plugin's instructions) or encode it yourself. Explain each call to the user in plain words before asking for approval.
 - In headless mode, each call must be something the spend policy recognizes and can price (native transfers, USDC transfers or bounded approvals, and so on). Anything else is refused.
+- **Say so when you go beyond Wallet MCP.** If no Wallet MCP tool can do what the user asked (for example a swap or bridge to a chain `swap` doesn't support), look for a plugin that can (`search_apps`). If there is none, say so and offer what Wallet MCP does support. Don't bring up a way around it unless the user wants one. If you do offer one, with `send_calls` or `sign` and calls you put together yourself or with a tool outside Wallet MCP, first tell the user plainly: this is not a Wallet MCP feature, Wallet MCP did not choose or verify the contract, route or price, and they are relying on what you found. Go ahead only after the user agrees.
 
 ### x402 payments
 
@@ -217,7 +240,7 @@ Users can always close, reduce, withdraw and redeem, so funds are never trapped 
 
 A gated request passes only when **all** of these hold:
 
-- **The client is a local agent app on the user's own computer** (for example a desktop or terminal agent that signed in through its own local sign-in). Web chat connectors, hosted or cloud agents, remote sandboxes, device-code sign-ins and agent key (BYOK) sessions are refused, whatever the user's location.
+- **The client is a local agent app on the user's own computer** (for example a desktop or terminal agent that signed in through its own local sign-in). Web chat connectors, hosted or cloud agents, remote sandboxes, device-code sign-ins and Local Agent Wallet sessions are refused, whatever the user's location.
 - **The connection is the user's own.** Connections from datacenters and cloud hosts, VPN or proxy services, Tor, or an address whose location can't be determined are refused.
 - **The location is supported.** Sanctioned jurisdictions are always blocked: Cuba, Iran, North Korea, Syria, and the Crimea, Donetsk and Luhansk regions of Ukraine. Each product also has its own restricted list, which differs between perps and predictions and can change at any time. When a country has a restricted region that can't be told apart from the rest, the whole country may be refused. Don't tell users which other places are or aren't supported; the refusal is the answer.
 - **The product is open.** Either product can be paused everywhere, and its writes may be unavailable for everyone.
@@ -246,9 +269,11 @@ The short code in parentheses is diagnostic. Don't present it to the user as a l
 - **One narrow retry is allowed:** if Polymarket's region check fails to connect, or `predictions_deposit` says the check result couldn't be verified (not that it was blocked), you may run the `check_region` request once more and pass its response body unchanged. If that also fails, deposits are unavailable from this connection. Stop there.
 - Withdrawn funds arrive as pUSD on Polygon, and headless mode can't move them from there yet. Tell the user.
 
-### Agent key (BYOK) signing loop
+### Local Agent Wallet signing loop
 
-BYOK `send`, `send_calls` and `swap` require an `idempotencyKey`. While a write returns `signature_required {requestId, kind, payload, hashes, expiresAt, summary}`:
+To create a Local Agent Wallet with a brand-new key and run this loop automatically through the bundled zero-dependency helper script (`scripts/agent-wallet.mjs`), see [references/agent-key-mode.md](./references/agent-key-mode.md).
+
+Local Agent Wallet `send`, `send_calls` and `swap` require an `idempotencyKey`. While a write returns `signature_required {requestId, kind, payload, hashes, expiresAt, summary}`:
 
 1. Recompute each hash from `payload` and check that it matches.
 2. Check that `summary` (recipient, amount, token, calls) matches what you were asked to do.
@@ -282,10 +307,12 @@ These files sit next to this `SKILL.md` and are kept in coinbase/agents. Load on
 | Custom plugins and the `web_request` allowlist | [references/custom-plugins.md](references/custom-plugins.md) |
 | Install steps for each platform | [references/install.md](references/install.md) |
 | Tone and language rules | [references/tone.md](references/tone.md) |
+| Local Agent Wallet setup and helper script | [references/agent-key-mode.md](references/agent-key-mode.md) |
 
 ### Loading referenced files
 
 - Read each `references/…` or `plugins/…` link from the directory this `SKILL.md` is in (for example, after `npx skills add`).
+- If you loaded this skill over the MCP Skills extension (`skill://wallet-mcp/...`), the MCP server serves only `SKILL.md`, `references/agent-key-mode.md`, and `scripts/agent-wallet.mjs`. Read those via `skill://wallet-mcp/<path>`, and fetch any remaining `references/` or `plugins/` file from `https://raw.githubusercontent.com/coinbase/agents/main/skills/wallet-mcp/<path>` with your browsing or HTTP tool.
 - If you don't have the skill's files (for example, you read this file from a URL), fetch the same relative path from `https://raw.githubusercontent.com/coinbase/agents/main/skills/wallet-mcp/<path>` with your browsing or HTTP tool, for example `references/tone.md` or `plugins/morpho.md`. `web_request` only reaches allowlisted hosts, so don't use it to load documentation.
 - If you can't read a plugin file, `references/plugins.md`, or a reference you need for a write (approval mode, batch calls, custom plugins), give the user its URL, ask them to paste the contents, and don't act from memory. `tone.md` and `install.md` are advisory: carry on without them.
 
