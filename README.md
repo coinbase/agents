@@ -86,6 +86,10 @@ Use the plugin key returned by `list` if different. Follow [Hermes's portable-pl
 
 For standalone skills, build or download a generated package and install its complete `skills/` directory using your harness's supported method. Keep each product skill's `references/` directory intact; those guides contain the capability workflows and execution contracts. Source and generated packages both use `skills/coinbase/`, `skills/coinbase-cli/`, and `skills/coinbase-mcp/`, with one `SKILL.md` per directory. Replace old combined-product, unqualified capability, or product-prefixed capability skill installs through your harness's supported update/removal flow rather than leaving stale skills alongside `coinbase`, `coinbase-cli`, and `coinbase-mcp`. Preserve unrelated installations and settings.
 
+## Starter packs for custom bots
+
+Building a custom bot or multi-model service in TypeScript or Python? See the [starter packs](examples/README.md) to connect any model (GPT, Claude, Gemini, Llama, DeepSeek) to Coinbase for Agents in ~3 lines using `coinbase mcp` (stdio) or the hosted Coinbase MCP endpoint (`https://agents.coinbase.com/mcp`) with OpenAI Agents SDK, Vercel AI SDK, Anthropic Agent SDK, and LangGraph.
+
 ## Safety and support
 
 Keep native approval controls enabled. Trades, transfers, conversions, paid research, and recurring activity require explicit authorization; installation and authentication do not authorize financial actions.
