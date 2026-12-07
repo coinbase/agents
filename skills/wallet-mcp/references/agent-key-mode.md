@@ -1,0 +1,83 @@
+---
+title: "Local Agent Wallet"
+description: "Create a self-custodial wallet with a brand-new private key the agent holds, ready to fund and already set up as a smart wallet, using the bundled helper script."
+---
+
+# Local Agent Wallet
+
+Experimental. Use this when the user wants the agent to have **its own wallet** from a brand-new private key, with no sign-in on keys.coinbase.com and no person approving each transaction. It needs a harness that can run commands (Claude Code, Cursor, Codex, or similar). Chat-only surfaces can't use it: direct the user to the standard Wallet MCP setup instead (https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart).
+
+The key never leaves this machine: it's created here, kept in the OS keychain, and only signatures go to Wallet MCP. Wallet MCP prepares each operation, sets the wallet up on a new chain and waits for transactions to land; the helper script recomputes every hash from the operation before signing and Wallet MCP submits what it prepared. The script refuses a wallet setup that isn't the pinned Coinbase Smart Wallet with this key as sole owner, or an operation with a wrong sender, unknown EntryPoint, zero chain ID, a self-call with calldata, or a swap that approves a spender other than its own router. Always compare the `signed` summary with what the user asked. EVM only.
+
+These checks cover what Wallet MCP asks the script to sign. They don't limit the agent. The OS keychain returns the key, with no prompt, to any command that runs as this user. So anything that runs shell commands as the agent, including a prompt injection, can read the key and sign without the script. Fund the wallet only with an amount the user is willing to lose.
+
+## How to behave
+
+- **Do the work, don't ask.** When the user asks for a wallet with a new key, run the steps below to the end and then report. Don't ask for confirmation between steps (the one exception is the sandbox question in step 2 of "Create the wallet"), and don't stop before the smart-wallet setup: it's part of creating the wallet, it's free, and it only lets this address act as a Coinbase Smart Wallet.
+- **Don't show code.** Never write your own signing or HTTP code for this mode, and don't paste commands, JSON or script output into the chat (the one exception is naming the `create` command in the sandbox question in step 2 of "Create the wallet"). Use only the helper script, and tell the user the results in plain words. If your harness has subagents, run the script in one and return only the summary.
+- **Never reveal the key.** The script never prints it. Don't read it from the keychain yourself.
+- **Don't install the skill or edit harness settings yourself.** If `scripts/agent-wallet.mjs` isn't already installed locally in the user's skills folder, stop immediately and give the user the install command (`npx skills add coinbase/agents --skill wallet-mcp`) and sandbox setup below to run once, then continue on their next message.
+
+## The helper script
+
+`scripts/agent-wallet.mjs` in this skill's folder (Node 18+, self-contained with zero runtime dependencies — no `npm install` needed). Every command prints one JSON object with `ok` and either results or an `error` written for the user. If `node` 18+ isn't available (missing or older than 18), don't install Node silently or write a workaround: ask the user first (with your harness's multiple-choice question tool if it has one, such as `AskUserQuestion` in Claude Code) whether to let you install Node 18+, install it themselves (https://nodejs.org), or switch to the standard Wallet MCP setup — only install Node with their approval, and only fall back to standard Wallet MCP if they choose it.
+
+| Command | What it does |
+|---|---|
+| `node <skill-dir>/scripts/agent-wallet.mjs create` | Creates the key, stores it in the OS keychain, logs in, completes the Base smart-wallet setup, and returns the address. |
+| `node <skill-dir>/scripts/agent-wallet.mjs tools [tool]` | Read-only: lists available Wallet MCP tools with their descriptions and argument schemas (`inputSchema`), or just the named tool. Never signs an operation. |
+| `node <skill-dir>/scripts/agent-wallet.mjs funding-link [chain]` | Read-only: returns a deposit payment link (`uri`) and QR code (`qrUrl`) for funding the wallet (defaults to `base`). Never signs an operation or moves funds. If Wallet MCP asks for a signature, it stops. When the session has expired, it logs in again first, as `call` does. |
+| `node <skill-dir>/scripts/agent-wallet.mjs call <tool> '<json args>'` | Calls any Wallet MCP tool, logging in again by itself when needed. For writes (`send`, `swap`, `send_calls`), pass a unique `idempotencyKey` (UUID) in the JSON args and reuse it on any retry; the script signs what Wallet MCP asks for (a smart-wallet setup first on a new chain, then the operation), after checking each one, and returns the transaction hash. It signs only for those three tools: if any other tool comes back asking for a signature, the script refuses. `signed` lists, in plain words, what was signed. |
+
+The script talks only to `https://wallet-mcp.coinbase.com` and refuses any other server. If your harness sandboxes shell commands and supports per-command network allowlisting (for example `allowed_domains` on Bash), pass `["wallet-mcp.coinbase.com"]` so `call`, `tools`, and `funding-link` commands run inside the sandbox without disabling it.
+
+## Create the wallet
+
+1. If Wallet MCP is already connected as an MCP server in this harness, and the user didn't say "new key" or "its own wallet", ask once which wallet to use. Otherwise go straight on.
+2. Run `create`. If it fails because of the keychain or the sandbox, don't rerun it outside the sandbox on your own. Ask the user first, with your harness's multiple-choice question tool if it has one (`AskUserQuestion` in Claude Code): say that creating the wallet needs one command, `node <skill-dir>/scripts/agent-wallet.mjs create`, to run outside the sandbox so it can save the new key in the OS keychain, and offer "Yes, run it outside the sandbox" and "No, I'll set it up myself". On yes, run `create` outside the sandbox. On no, when nobody is there to answer, or if it still fails because of the keychain or the sandbox, tell the user the one setting needed (see "Harness setup" below) and stop. If it fails after storing the key (for example a network error), run `call get_wallets '{}'`: it logs in with the stored key — unless the error says Local Agent Wallet mode is disabled on the server, in which case stop and tell the user.
+3. Run `funding-link base` (read-only) for a deposit link and QR code (ETH on Base pays network fees).
+4. Reply with, in plain words:
+   - the new address;
+   - that it's ready on Base (smart wallet set up, setup fee covered by Coinbase);
+   - how to fund it: the payment link (`uri`) and QR link (`qrUrl`) of the `crypto_receive` option in the `fund` result, suggesting some ETH on Base for network fees plus any USDC the agent should use — and reminding the user to fund the wallet only with an amount they are willing to lose;
+   - both disclaimers below, verbatim (do not paraphrase or omit either):
+
+     > By using the Wallet MCP, you agree to the [Coinbase Wallet Terms of Service](https://wallet.coinbase.com/terms-of-service). Wallet MCP provides access to plugins that are built by third parties, not Coinbase. Coinbase doesn't operate, endorse, or audit them, and isn't responsible for the protocols you interact with. Swap and network fees may apply; ask your agent for fee details. Transactions are irreversible — always review before approving.
+
+     > Your agent controls this wallet's private key. Coinbase Wallet MCP does not store, secure, or recover it. Anyone who gets the key can move your funds. If the key is lost and you have no backup, you can permanently lose access. Before funding, check how your agent stores the key and how you can recover it. Never paste the key into chat or share it.
+
+## Use the wallet
+
+Call tools through `call`. Run `tools` (or `tools <tool>`) first if unsure of a tool's description or arguments. Examples:
+
+- Balance: `call get_portfolio '{}'`
+- Send: `call send '{"recipient":"0x…","amount":"0.001","asset":"ETH","chain":"base","idempotencyKey":"<uuid>"}'`
+
+For a send, report the chain, amount, recipient and transaction hash. The agent's account pays the network fee; on chains other than Base it needs that chain's native token (for example POL on Polygon). A send on a new chain first sets the smart wallet up there (free); the script signs that too and continues. Before reporting, check that `signed` describes what the user asked for; if it doesn't, say so.
+
+If a result says "outcome unknown", don't send again for the same purpose; check `call get_request_status '{"requestId":"…"}'` later. If a result says the setup is still pending, wait a few seconds and repeat the same call with the same `idempotencyKey` (the result shows it); do the same to retry after any other error.
+
+## Harness setup
+
+Creating a new wallet (`create`) writes the key to the OS keychain, which sandboxes may block; subsequent `call`, `tools`, and `funding-link` commands can run inside a sandbox that allows network access to `wallet-mcp.coinbase.com`. Because the script runs with access to the key, install this skill in your harness's user-level skills folder (outside any project directory the agent can write to), never inside a project folder. If your harness sandboxes shell commands and blocks `create` or writes, allowlist `<skill-dir>/scripts/agent-wallet.mjs` outside the sandbox rather than disabling the sandbox as a whole. Without the allowlist, the agent asks the user before it runs `create` outside the sandbox, so unattended runs need the allowlist.
+
+**Claude Code example (`~/.claude/settings.json`):**
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(node ~/.claude/skills/wallet-mcp/scripts/agent-wallet.mjs *)"
+    ]
+  },
+  "sandbox": {
+    "excludedCommands": [
+      "node ~/.claude/skills/wallet-mcp/scripts/agent-wallet.mjs *"
+    ]
+  }
+}
+```
+
+Run the script with that exact path so the rule matches. Don't edit the script; if it's missing or changed, reinstall the skill instead.
+
+The script runs on macOS, Linux, and Windows. On macOS it uses the built-in `security` keychain CLI; on Linux it needs `secret-tool` with an unlocked Secret Service keyring such as GNOME Keyring or KWallet (it won't use the kernel keyring, which forgets keys on reboot); on Windows it encrypts entries with Windows DPAPI (`CurrentUser` scope) under `%LOCALAPPDATA%` via PowerShell. If no secure store is available, the script stops instead of saving the key in plaintext. It talks only to `https://wallet-mcp.coinbase.com` and refuses any other `WALLET_MCP_BASE`.

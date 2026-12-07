@@ -2,6 +2,7 @@
 
 ## 0.0.2 — Unreleased
 
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `c0da7e4534aa` (version 0.3.4 to 0.4.8).
 - Add the latest changes to the `wallet-mcp` skill from its most recent changes (version 0.1.0 to 0.3.4). Move the plugin table from `SKILL.md` to `skills/wallet-mcp/references/plugins.md`, which maintainers own.
 - Restrict the ChatGPT plugin publication country allowlist (`extensions.com.openai.publication.countries`) to `["US"]` and validate it in the distribution builder.
 - Add a Coinbase PNG listing icon, privacy policy, support, documentation, and terms of service URLs to the Claude manifest.
