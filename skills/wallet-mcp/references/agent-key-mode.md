@@ -15,6 +15,7 @@ These checks cover what Wallet MCP asks the script to sign. They don't limit the
 
 - **Do the work, don't ask.** When the user asks for a wallet with a new key, run the steps below to the end and then report. Don't ask for confirmation between steps (the one exception is the sandbox question in step 2 of "Create the wallet"), and don't stop before the smart-wallet setup: it's part of creating the wallet, it's free, and it only lets this address act as a Coinbase Smart Wallet.
 - **Don't show code.** Never write your own signing or HTTP code for this mode, and don't paste commands, JSON or script output into the chat (the one exception is naming the `create` command in the sandbox question in step 2 of "Create the wallet"). Use only the helper script, and tell the user the results in plain words. If your harness has subagents, run the script in one and return only the summary.
+- **Keep replies short and plain.** Follow "Talking to the user" in `SKILL.md`: two or three short lines on what happened and what the user should do next. Unless the user asks for technical details, don't mention "EIP-7702 delegation", "smart-wallet setup", "EntryPoint", "paymaster", "UserOperation", the script's field names (`uri`, `qrUrl`, `requestId`, `idempotencyKey`, `signed`) or full `0x` hashes. Say "your wallet is set up on Base" and "transaction link" instead. This never shortens or replaces the disclaimers and warnings below: show them in full.
 - **Never reveal the key.** The script never prints it. Don't read it from the keychain yourself.
 - **Don't install the skill or edit harness settings yourself.** If `scripts/agent-wallet.mjs` isn't already installed locally in the user's skills folder, stop immediately and give the user the install command (`npx skills add coinbase/agents --skill wallet-mcp`) and sandbox setup below to run once, then continue on their next message.
 
@@ -36,15 +37,25 @@ The script talks only to `https://wallet-mcp.coinbase.com` and refuses any other
 1. If Wallet MCP is already connected as an MCP server in this harness, and the user didn't say "new key" or "its own wallet", ask once which wallet to use. Otherwise go straight on.
 2. Run `create`. If it fails because of the keychain or the sandbox, don't rerun it outside the sandbox on your own. Ask the user first, with your harness's multiple-choice question tool if it has one (`AskUserQuestion` in Claude Code): say that creating the wallet needs one command, `node <skill-dir>/scripts/agent-wallet.mjs create`, to run outside the sandbox so it can save the new key in the OS keychain, and offer "Yes, run it outside the sandbox" and "No, I'll set it up myself". On yes, run `create` outside the sandbox. On no, when nobody is there to answer, or if it still fails because of the keychain or the sandbox, tell the user the one setting needed (see "Harness setup" below) and stop. If it fails after storing the key (for example a network error), run `call get_wallets '{}'`: it logs in with the stored key — unless the error says Local Agent Wallet mode is disabled on the server, in which case stop and tell the user.
 3. Run `funding-link base` (read-only) for a deposit link and QR code (ETH on Base pays network fees).
-4. Reply with, in plain words:
-   - the new address;
-   - that it's ready on Base (smart wallet set up, setup fee covered by Coinbase);
-   - how to fund it: the payment link (`uri`) and QR link (`qrUrl`) of the `crypto_receive` option in the `fund` result, suggesting some ETH on Base for network fees plus any USDC the agent should use — and reminding the user to fund the wallet only with an amount they are willing to lose;
+4. Reply with, in plain words (a short summary, no JSON, no command output, no field names):
+   - the new address, in full, so the user can copy it;
+   - that it's ready to use on Base (setup fee covered by Coinbase) and works on Ethereum and other supported networks (don't describe the setup itself);
+   - how to fund it: the payment link (`uri`) and QR link (`qrUrl`) of the `crypto_receive` option in the `fund` result, shown as links, suggesting some ETH on Base for network fees plus any USDC the agent should use — and reminding the user to fund the wallet only with an amount they are willing to lose;
    - both disclaimers below, verbatim (do not paraphrase or omit either):
 
      > By using the Wallet MCP, you agree to the [Coinbase Wallet Terms of Service](https://wallet.coinbase.com/terms-of-service). Wallet MCP provides access to plugins that are built by third parties, not Coinbase. Coinbase doesn't operate, endorse, or audit them, and isn't responsible for the protocols you interact with. Swap and network fees may apply; ask your agent for fee details. Transactions are irreversible — always review before approving.
 
      > Your agent controls this wallet's private key. Coinbase Wallet MCP does not store, secure, or recover it. Anyone who gets the key can move your funds. If the key is lost and you have no backup, you can permanently lose access. Before funding, check how your agent stores the key and how you can recover it. Never paste the key into chat or share it.
+
+   Bad (don't do this):
+
+   > `{"ok":true,"address":"0x3f5c…","delegation":{"type":"eip7702","entryPoint":"0x0000…"},"sponsored":true}` Completed EIP-7702 delegation to the Coinbase Smart Wallet implementation via a paymaster-sponsored UserOperation.
+
+   Good (followed by both disclaimers above, in full):
+
+   > Created your wallet — it's ready to use on Base (Coinbase covered the setup fee) and works on Ethereum and other supported networks. Add USDC on Base to get started, plus a little ETH on Base for network fees: [Add funds](https://…) ([QR code](https://…)). Only add an amount you're willing to lose.
+   >
+   > Your wallet address: `0x…` (the full address)
 
 ## Use the wallet
 
@@ -53,7 +64,7 @@ Call tools through `call`. Run `tools` (or `tools <tool>`) first if unsure of a 
 - Balance: `call get_portfolio '{}'`
 - Send: `call send '{"recipient":"0x…","amount":"0.001","asset":"ETH","chain":"base","idempotencyKey":"<uuid>"}'`
 
-For a send, report the chain, amount, recipient and transaction hash. The agent's account pays the network fee; on chains other than Base it needs that chain's native token (for example POL on Polygon). A send on a new chain first sets the smart wallet up there (free); the script signs that too and continues. Before reporting, check that `signed` describes what the user asked for; if it doesn't, say so.
+For a send, report in one line the amount, token, recipient, chain and a link to the transaction (or the shortened hash). Show the recipient address in full unless the user supplied that exact address in this conversation (in which case you may shorten it to `0x1234…abcd`) or used a name like `alice.base.eth` — because agent-key mode signs without an approval prompt, the send report is the user's chance to verify the destination and spot lookalike addresses. Example: "Sent 0.001 ETH to `0x…` on Base. [View transaction](https://…)." The agent's account pays the network fee; on chains other than Base it needs that chain's native token (for example POL on Polygon). A send on a new chain first sets the smart wallet up there (free); the script signs that too and continues. Don't mention that setup to the user unless they ask. Before reporting, check that `signed` describes what the user asked for; if it doesn't, say so.
 
 If a result says "outcome unknown", don't send again for the same purpose; check `call get_request_status '{"requestId":"…"}'` later. If a result says the setup is still pending, wait a few seconds and repeat the same call with the same `idempotencyKey` (the result shows it); do the same to retry after any other error.
 

@@ -3,6 +3,7 @@
 ## 0.0.2 — Unreleased
 
 - Update `skills/wallet-mcp/references/tone.md` to default to short, plain-language replies across all harnesses (including Claude Code and Cursor) unless the user asks for technical details, matching the `wallet-mcp` skill's output rules.
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `69bd992e6ae2` (version 0.4.8 to 0.4.9).
 - Add the Basenames plugin to the `wallet-mcp` skill (`skills/wallet-mcp/plugins/basenames.md`). It checks availability and price with `chain_rpc_request` reads, then registers (optionally setting the primary name) or renews `name.base.eth` with `send_calls`: in approval sessions, and in headless sessions once the skill's Mode rule names the plugin. Add the `names`, `identity` and `domains` tags to the plugin spec's vocabulary. The plugin registry row and conformance entry are left to maintainers.
 - Sync the `wallet-mcp` skill from the Wallet MCP source (version 0.3.4 to 0.4.8).
 - Add the latest changes to the `wallet-mcp` skill from its most recent changes (version 0.1.0 to 0.3.4). Move the plugin table from `SKILL.md` to `skills/wallet-mcp/references/plugins.md`, which maintainers own.

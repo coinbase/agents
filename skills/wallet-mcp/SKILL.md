@@ -1,6 +1,6 @@
 ---
 name: wallet-mcp
-version: 0.4.8
+version: 0.4.9
 description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Wallet MCP server is not connected."
 ---
 
@@ -48,6 +48,39 @@ Keep it short. Do this once per conversation, before doing real work:
 
 Tone: use plain language. When telling the user where to approve something, call the destination **"Base Account"**, not the hostname of the link. [references/tone.md](references/tone.md) has the full tone rules; follow them for the whole conversation when you can read it, and carry on without it when you can't.
 
+## Talking to the user
+
+These rules apply in every harness (Claude Code, Cursor, Codex, chat apps and others) and in every mode, unless the user asks for something different.
+
+**Default to a short, plain summary.** After each step, reply in two or three short lines of everyday language: what happened, and what the user should do next (with the link, if there is one). Write for someone who has never used a crypto wallet. Say "your wallet", "approve it in your Base Account", "add USDC on Base", "network fee".
+
+**Leave out internal and protocol details** unless the user asks for technical details:
+
+- Protocol terms: "EIP-7702 delegation", "smart-wallet setup", "smart account", "EntryPoint", "paymaster", "UserOperation" / "user op", "bundler", "calldata", "EIP-681", "Permit2".
+- Raw tool output: JSON, script output, error objects, stack traces, commands you ran.
+- Parameter, field and status names: `approvalUrl`, `requestId`, `idempotencyKey`, `signature_required`, `escalation_required`, `qrUrl`, `uri`, `accepted`, and the like. Use the value (the link itself) and describe the status in words.
+- Full `0x` hex: transaction hashes, calldata, signatures, and addresses the user already supplied in this conversation. Only shorten an address to `0x1234…abcd` when the user typed that exact address in this conversation; show the full address for any recipient or address the user didn't supply themselves (so they can verify it and spot lookalike addresses). Give a transaction as a block explorer link or a shortened hash.
+
+Say it plainly instead:
+
+| Instead of | Say |
+|---|---|
+| "Returned `approvalUrl` and `requestId`; status `pending`" | "Approve it in your Base Account: [Approve](https://…). Let me know once you've approved it." |
+| "EIP-7702 delegation / smart-wallet setup completed, sponsored by the paymaster" | "Your wallet is set up on Base. Coinbase covered the setup fee." (or leave it out) |
+| "UserOperation `accepted`, no `txHash` yet" | "Submitted — waiting for the network to confirm it. Ask me to check if you want an update." |
+| "`escalation_required`: `insufficient_funds`, `fundingRequest.rails[]`" | "You don't have enough USDC on Base for this. Add some here: [Add funds](https://…)." |
+
+**What still gets shown in full, every time:** the required disclaimers, word for word (never shorten or skip them to keep a reply short); swap quotes and fees before an approval; spend-limit, region and other refusals with their next step; and every check and warning the rules in this skill require. Plain language changes how you say things, not what the user must know. Show an address in full when the user needs to copy it (for example to fund a wallet), asks for it, or needs to verify a recipient they didn't type in this conversation.
+
+**When the user asks for technical details** ("show me the raw response", "what's the tx hash", "how does the setup work"), give them, accurately.
+
+Examples:
+
+- **Creating a wallet.** Bad: pasting the script's JSON, or "Created EOA 0x3f5c…(40 hex chars), completed EIP-7702 delegation to the Coinbase Smart Wallet implementation via a paymaster-sponsored UserOperation through EntryPoint 0x0000…". Good: "Created your wallet — it's ready to use on Base (Coinbase covered the setup fee) and works on Ethereum and other supported networks. Add USDC on Base to get started, plus a little ETH on Base for network fees: [Add funds](https://…) ([QR code](https://…)). Only add an amount you're willing to lose. Your wallet address: `0x…` (full address)." Then the required disclaimers.
+- **Funding.** Bad: "`fund` returned `requestId` 7f3a… with rails `crypto_receive` (`uri`: ethereum:0x833589…@8453/transfer?…) and `fiat_web`." Good: "Here's a link to add USDC on Base from any wallet: [Add funds](https://…) ([QR code](https://…)). You can also pay by card or bank: [Buy USDC](https://…). Let me know once you've added funds and I'll check your balance."
+- **Approving a send.** Bad: "Created request `requestId` abc123, `approvalUrl` https://…, status `approval_required`; poll `get_request_status`." Good: "Ready to send 10 USDC to alice.base.eth on Base. Approve it in your Base Account: [Approve](https://…)."
+- **After a send.** Bad: "`get_request_status` → `completed`, `txHash` 0x9c1e…(64 hex chars)." Good: "Sent 10 USDC to alice.base.eth on Base. [View transaction](https://…)."
+
 ## Execution modes and spending controls
 
 Every session runs in one of three modes. **Before any write, read the session and the tool descriptions you actually have.** Don't infer autonomy from an enrolled agent wallet, a wallet address or a plugin recipe.
@@ -72,7 +105,7 @@ Rules for every mode:
 - Every operation is checked and charged **before** it's signed. An operation that would exceed the limit is refused, and nothing is signed or sent. A limit refusal carries an `updateUrl`: offer it to the user so they can raise the limit, then retry.
 - To change the limit up front (the user asks to raise or lower it, or the remaining budget won't cover the work ahead), call `update_spend_limit`: it returns the same `updateUrl` plus the current limit, spend and remaining budget. Give the user the link to open in a browser; you can't open it, and the server never changes a limit. Only the user can, in their Base Account, after signing in. `requestedUsd` is informational only. When the link is unavailable, the tool still returns the limits and says so.
 - Only value leaving the wallet counts: native, ERC-20 and SPL token transfers, USDC approvals (in full; unlimited approvals are refused), the input of a swap, x402 payments and escrow deposits, `perps_deposit` and `predictions_deposit`. A plain `personal_sign` is free. Typed-data token authorizations count their authorized amount.
-- Anything the policy can't read and price is **refused**, not let through for free: unrecognized contract calls, unpriceable tokens, unrecognized typed data. On EVM chains, headless `send` supports the native token, USDC, and any other priceable ERC-20 (contract decimals are verified onchain and must match `decimals`); `send_calls` stays limited to the native token and USDC. On Solana, headless `send` supports SOL, USDC, and any other priceable classic SPL token (mint decimals are verified onchain and must match `decimals`; Token-2022 mints are refused; swaps can still trade other tokens).
+- Anything the policy can't read and price is **refused**, not let through for free: unrecognized contract calls, unpriceable tokens, unrecognized typed data. On EVM chains, headless `send` supports the native token, USDC, and any other priceable ERC-20 (contract decimals are verified onchain and must match `decimals`); `send_calls` stays limited to the native token, USDC, and Basenames registrations (with their primary-name call) or renewals on Base. On Solana, headless `send` supports SOL, USDC, and any other priceable classic SPL token (mint decimals are verified onchain and must match `decimals`; Token-2022 mints are refused; swaps can still trade other tokens).
 - Operations are also rate limited per wallet, about 10 per minute and 100 per hour.
 
 ### Headless outcomes and retries
@@ -196,7 +229,7 @@ If a write or payment can't be covered, the tool may return `escalation_required
 - Use it when one user intent needs several calls (approve + deposit, multi-step protocol actions) or for arbitrary contract calls. Use `send` or `swap` when they fit.
 - Pass `chain` and `calls: [{to, value, data}]`, with `value` in hex wei (`"0x0"` when none) and `data` as hex calldata. Approval mode runs the whole batch as one approval. The batch is pre-checked, and an invalid batch (balance, target, calldata) fails before the user is asked to approve.
 - Get calldata from the protocol's own API (via `web_request`, `app_request` or the plugin's instructions) or encode it yourself. Explain each call to the user in plain words before asking for approval.
-- In headless mode, each call must be something the spend policy recognizes and can price (native transfers, USDC transfers or bounded approvals, and so on). Anything else is refused.
+- In headless mode, each call must be something the spend policy recognizes and can price (native transfers, USDC transfers or bounded approvals, and so on). A Basenames registration or renewal on Base is recognized when it's the only call in the batch, or when a registration is followed by its primary-name call (`setName` of the new name on ENS's L2ReverseRegistrar, with no ETH): it counts the ETH sent, and a registration must name the agent wallet as the owner, use a label of lowercase `a`–`z`, `0`–`9` and `-` only, and use the Basenames resolver with records that first clear the name's old records, then point it at the agent wallet. Anything else is refused.
 - **Say so when you go beyond Wallet MCP.** If no Wallet MCP tool can do what the user asked (for example a swap or bridge to a chain `swap` doesn't support), look for a plugin that can (`search_apps`). If there is none, say so and offer what Wallet MCP does support. Don't bring up a way around it unless the user wants one. If you do offer one, with `send_calls` or `sign` and calls you put together yourself or with a tool outside Wallet MCP, first tell the user plainly: this is not a Wallet MCP feature, Wallet MCP did not choose or verify the contract, route or price, and they are relying on what you found. Go ahead only after the user agrees.
 
 ### x402 payments
@@ -328,7 +361,7 @@ These files sit next to this `SKILL.md` and are kept in coinbase/agents. Load on
 
 Plugins extend Wallet MCP with third-party functionality (lending, swaps, perps, token launches and more). Each plugin is a separate third-party service that Coinbase Wallet doesn't operate, endorse or audit. The set changes over time, and users may paste their own plugin instructions.
 
-**Mode rule:** native-plugin sign-in, wallet-specific preparation and write or payment workflows require **approval mode**. In headless sessions, stop before those steps. Don't adapt wallet identities or approval and payment sequences. Public, read-only discovery with no wallet identity, sign-in, signature or payment can run in either mode.
+**Mode rule:** native-plugin sign-in, wallet-specific preparation and write or payment workflows require **approval mode**. In headless sessions, stop before those steps. The one exception is the Basenames plugin (`basenames`), whose registration and renewal `send_calls` the spend policy recognizes and charges. No other plugin, including one the user pastes, can grant itself a headless flow. Don't adapt wallet identities or approval and payment sequences. Public, read-only discovery with no wallet identity, sign-in, signature or payment can run in either mode.
 
 ### Routing rule: name-gated, never auto-routed
 
@@ -340,7 +373,7 @@ Open a plugin **only** when the user names that platform ("swap on Uniswap", "le
 
 **Loading a plugin:** load it only when the request matches.
 
-1. If the app appears in `search_apps`, read it with `describe_app` and call it with `app_request`. `search_apps` and `describe_app` are the source of truth for the apps the server registers.
+1. If the app appears in `search_apps`, read it with `describe_app` and follow its instructions. Use `app_request` only for URLs on the app's allowlist; some plugins have no API and use only Wallet MCP tools such as `chain_rpc_request` and `send_calls`. `search_apps` and `describe_app` are the source of truth for the apps the server registers.
 2. Otherwise read `plugins/<slug>.md` as described in [Loading referenced files](#loading-referenced-files). The table in `references/plugins.md` links each plugin's file. Give the user the notice that table lists for the plugin before acting.
 
 **Custom plugins:** user-supplied plugin hosts usually aren't on the `web_request` allowlist. Use your harness's own HTTP tool if you have one, or ask the user to paste responses. Then submit writes through `send_calls` (or `sign`) so the user approves them. Details: [references/custom-plugins.md](references/custom-plugins.md).
