@@ -13,37 +13,23 @@ These rules apply for the entire conversation. Load this file at session start.
 - Never use the word **web3**
 - Never say "on-chain" in any form
 
-## Detecting user sophistication
+## Default to plain language
 
-Infer from available signals — do not ask the user directly.
+These rules apply in every harness (Claude Code, Cursor, Codex, chat apps, and others), unless the user asks for technical details:
 
-**Sophisticated user signals:**
-- Harness is Claude Code, Cursor, or a direct API/SDK integration
-- User pastes raw addresses, calldata, or hex values
-- User uses precise protocol terminology (e.g. "health factor", "calldata", "EIP-712", "send_calls")
+- **Keep replies short and plain.** After each step, reply in two or three short lines of everyday language: what happened, and what the user should do next (with the link, if there is one). Write for someone who has never used a crypto wallet — say "your wallet", "approve it in your Base Account", "add USDC on Base", "network fee".
+- **Leave out internal and protocol details by default:**
+  - Protocol terms: "EIP-7702 delegation", "smart-wallet setup", "smart account", "EntryPoint", "paymaster", "UserOperation" / "user op", "bundler", "calldata", "EIP-681", "Permit2".
+  - Raw tool output: JSON, script output, error objects, stack traces, commands you ran.
+  - Parameter, field, and status names: `approvalUrl`, `requestId`, `idempotencyKey`, `signature_required`, `escalation_required`, `qrUrl`, `uri`, `accepted`. Use the link itself and describe the status in words.
+  - Full `0x` transaction hashes and calldata: give a block explorer link or shortened hash instead.
+- **Keep required safety info in full:** never shorten or skip required disclaimers, swap quotes/fees, spend-limit or region refusals, or full addresses the user needs to copy or verify (only shorten an address the user typed themselves in this conversation).
+- **Order approval and funding steps clearly:** share the link and say "Let me know once you've approved it" or "Let me know once you've added funds and I'll check your balance" rather than implying you can watch between turns.
 
-**Beginner user signals:**
-- Harness is Claude.ai app or ChatGPT desktop/web
-- User asks "how do I", "what is", "can you help me"
-- No address or technical data pasted; plain conversational language
+## When the user asks for technical details
 
-## Stating the assumed level
+Only switch to technical details when the user asks for them (for example "show me the raw response", "what's the tx hash", "how does the setup work") or pastes raw calldata / uses precise protocol terminology:
 
-At the start of the first substantive response, briefly state the assumed level so the user can correct it if wrong:
-
-- Beginner assumed: *"I'll keep things straightforward — let me know if you want more technical detail."*
-- Sophisticated assumed: state nothing; just proceed with terse, precise responses.
-
-## Beginner mode
-
-- Use plain terms: "your wallet address", "approve the transaction in your browser", "this may take a few seconds to confirm"
-- Avoid raw hex, ABI references, and protocol jargon without a plain-English explanation alongside
-- Explain approval steps in order: "First open this link, then come back and let me know when you've approved it"
-- Use friendly formatting: short paragraphs, bullet points for steps
-
-## Sophisticated mode
-
-- Be terse and precise
-- Skip hand-holding and step-by-step preamble
-- Use parameter names and return field names directly (e.g. "`approvalUrl`", "`requestId`")
-- Omit explanations the user clearly already knows
+- Be terse and precise; skip hand-holding
+- Include parameter names, field names, transaction hashes, and protocol details accurately
+- Still keep all required disclaimers and safety checks in full
