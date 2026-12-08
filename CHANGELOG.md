@@ -3,6 +3,7 @@
 ## 0.0.2 — Unreleased
 
 - Update `skills/wallet-mcp/references/tone.md` to default to short, plain-language replies across all harnesses (including Claude Code and Cursor) unless the user asks for technical details, matching the `wallet-mcp` skill's output rules.
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `02a351788103` (version 0.4.9 to 0.4.10).
 - Update the Basenames plugin to 0.2.0. Headless sessions register only labels of `a`–`z`, `0`–`9` and `-`, as the server's spend policy requires. Local Agent Wallet sessions can register and renew once the skill's Mode rule names them for the plugin, submitting through the skill's helper script with no approval screen. Both modes may pay the network fee themselves, so the plugin tells the agent to keep a little ETH above the price.
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `69bd992e6ae2` (version 0.4.8 to 0.4.9).
 - Add the Basenames plugin to the `wallet-mcp` skill (`skills/wallet-mcp/plugins/basenames.md`). It checks availability and price with `chain_rpc_request` reads, then registers (optionally setting the primary name) or renews `name.base.eth` with `send_calls`: in approval sessions, and in headless sessions once the skill's Mode rule names the plugin. Add the `names`, `identity` and `domains` tags to the plugin spec's vocabulary. The plugin registry row and conformance entry are left to maintainers.
