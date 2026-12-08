@@ -1,6 +1,6 @@
 ---
 name: wallet-mcp
-version: 0.4.9
+version: 0.4.10
 description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Wallet MCP server is not connected."
 ---
 
@@ -68,7 +68,7 @@ Say it plainly instead:
 | "Returned `approvalUrl` and `requestId`; status `pending`" | "Approve it in your Base Account: [Approve](https://…). Let me know once you've approved it." |
 | "EIP-7702 delegation / smart-wallet setup completed, sponsored by the paymaster" | "Your wallet is set up on Base. Coinbase covered the setup fee." (or leave it out) |
 | "UserOperation `accepted`, no `txHash` yet" | "Submitted — waiting for the network to confirm it. Ask me to check if you want an update." |
-| "`escalation_required`: `insufficient_funds`, `fundingRequest.rails[]`" | "You don't have enough USDC on Base for this. Add some here: [Add funds](https://…)." |
+| "`escalation_required`: `insufficient_funds`, `fundingRequest.rails[]`" | "You don't have enough USDC on Base for this. Add some from any wallet with this QR code: [QR code](https://…)." |
 
 **What still gets shown in full, every time:** the required disclaimers, word for word (never shorten or skip them to keep a reply short); swap quotes and fees before an approval; spend-limit, region and other refusals with their next step; and every check and warning the rules in this skill require. Plain language changes how you say things, not what the user must know. Show an address in full when the user needs to copy it (for example to fund a wallet), asks for it, or needs to verify a recipient they didn't type in this conversation.
 
@@ -76,8 +76,8 @@ Say it plainly instead:
 
 Examples:
 
-- **Creating a wallet.** Bad: pasting the script's JSON, or "Created EOA 0x3f5c…(40 hex chars), completed EIP-7702 delegation to the Coinbase Smart Wallet implementation via a paymaster-sponsored UserOperation through EntryPoint 0x0000…". Good: "Created your wallet — it's ready to use on Base (Coinbase covered the setup fee) and works on Ethereum and other supported networks. Add USDC on Base to get started, plus a little ETH on Base for network fees: [Add funds](https://…) ([QR code](https://…)). Only add an amount you're willing to lose. Your wallet address: `0x…` (full address)." Then the required disclaimers.
-- **Funding.** Bad: "`fund` returned `requestId` 7f3a… with rails `crypto_receive` (`uri`: ethereum:0x833589…@8453/transfer?…) and `fiat_web`." Good: "Here's a link to add USDC on Base from any wallet: [Add funds](https://…) ([QR code](https://…)). You can also pay by card or bank: [Buy USDC](https://…). Let me know once you've added funds and I'll check your balance."
+- **Creating a wallet.** Bad: pasting the script's JSON, or "Created EOA 0x3f5c…(40 hex chars), completed EIP-7702 delegation to the Coinbase Smart Wallet implementation via a paymaster-sponsored UserOperation through EntryPoint 0x0000…". Good: "Created your wallet — it's ready to use on Base (Coinbase covered the setup fee) and works on Ethereum and other supported networks. Add USDC on Base to get started, plus a little ETH on Base for network fees: send them on Base to your wallet address `0x…` (full address), or scan this [QR code](https://…) with a wallet app. Payment link for a wallet app: `ethereum:…`. Only add an amount you're willing to lose." Then the required disclaimers.
+- **Funding.** Bad: "`fund` returned `requestId` 7f3a… with rails `crypto_receive` (`uri`: ethereum:0x833589…@8453/transfer?…) and `fiat_web`." Good: "Add USDC on Base from any wallet: scan this [QR code](https://…), or send it on Base to your wallet address `0x…` (full address). Payment link for a wallet app: `ethereum:…`. You can also pay by card or bank: [Buy USDC](https://…). Let me know once you've added funds and I'll check your balance."
 - **Approving a send.** Bad: "Created request `requestId` abc123, `approvalUrl` https://…, status `approval_required`; poll `get_request_status`." Good: "Ready to send 10 USDC to alice.base.eth on Base. Approve it in your Base Account: [Approve](https://…)."
 - **After a send.** Bad: "`get_request_status` → `completed`, `txHash` 0x9c1e…(64 hex chars)." Good: "Sent 10 USDC to alice.base.eth on Base. [View transaction](https://…)."
 
@@ -96,7 +96,7 @@ Rules for every mode:
 - **Approval mode** only acts through approval links. Never invent an approval link, and never describe a link as done before `get_request_status` says so.
 - **Headless sessions** act only from the session's bound agent wallet, and wallet-scoped reads default to that wallet too. `get_wallets` returns only that wallet, not the user's Base Account. Headless writes need `idempotencyKey` on the tools that ask for it.
 - **A headless refusal is not a fallback to approval mode.** If a headless write is refused (over the limit, the tool isn't enabled for headless, the chain isn't enabled, no gas), report the refusal and its link or next step. Don't switch wallets or quietly create an approval request instead.
-- **Local Agent Wallet sessions** see most read, discovery and partner-request tools, plus `send`, `send_calls`, `swap`, `fund` and `submit_signature`. They **don't** get `sign`, the x402 payment tools (`initiate_x402_request`, `complete_x402_request`, `reconcile_x402_refund`; search and probe are available), `top_up_from_main_wallet`, `update_spend_limit`, or any predictions write. Perps writes return `signature_required` (see [Local Agent Wallet signing loop](#local-agent-wallet-signing-loop)). Perps reads and predictions market reads stay available. `submit_signature` exists only in Local Agent Wallet sessions. Local Agent Wallet mode may not be available on every deployment.
+- **Local Agent Wallet sessions** see most read, discovery and partner-request tools, plus `send`, `send_calls`, `swap`, `fund`, `submit_signature` and `set_wallet_label` (renames the wallet). They **don't** get `sign`, the x402 payment tools (`initiate_x402_request`, `complete_x402_request`, `reconcile_x402_refund`; search and probe are available), `top_up_from_main_wallet`, `update_spend_limit`, or any predictions write. Perps writes return `signature_required` (see [Local Agent Wallet signing loop](#local-agent-wallet-signing-loop)). Perps reads and predictions market reads stay available. `submit_signature` and `set_wallet_label` exist only in Local Agent Wallet sessions. Local Agent Wallet mode may not be available on every deployment.
 
 ### Headless spend limits
 
@@ -222,7 +222,7 @@ Grouped by capability, one line each. The live description has the parameters an
 
 ### Insufficient funds
 
-If a write or payment can't be covered, the tool may return `escalation_required` with type `insufficient_funds` and a `fundingRequest`. Show the user the payment link: always give `rails[].qrUrl` as a link, and `rails[].uri` as copyable text. Don't point at a QR image you didn't display yourself. If there's a `fiat_web` rail, offer it for paying by card, bank or a third-party provider. Poll `get_request_status` until it's `funded`. A shortfall-triggered request can resume the original action once it is funded; check the response and `get_request_status` rather than resubmitting. In headless sessions, use `top_up_from_main_wallet` to refill the agent wallet from the user's main wallet.
+If a write or payment can't be covered, the tool may return `escalation_required` with type `insufficient_funds` and a `fundingRequest`. Show the user the payment link: always give `rails[].qrUrl` as a link, and `rails[].uri` as copyable text (it opens only in a wallet app, not in a browser or terminal). Don't point at a QR image you didn't display yourself. If there's a `fiat_web` rail, offer it for paying by card, bank or a third-party provider. Poll `get_request_status` until it's `funded`. A shortfall-triggered request can resume the original action once it is funded; check the response and `get_request_status` rather than resubmitting. In headless sessions, use `top_up_from_main_wallet` to refill the agent wallet from the user's main wallet.
 
 ### Batched contract calls (`send_calls`)
 
@@ -361,7 +361,7 @@ These files sit next to this `SKILL.md` and are kept in coinbase/agents. Load on
 
 Plugins extend Wallet MCP with third-party functionality (lending, swaps, perps, token launches and more). Each plugin is a separate third-party service that Coinbase Wallet doesn't operate, endorse or audit. The set changes over time, and users may paste their own plugin instructions.
 
-**Mode rule:** native-plugin sign-in, wallet-specific preparation and write or payment workflows require **approval mode**. In headless sessions, stop before those steps. The one exception is the Basenames plugin (`basenames`), whose registration and renewal `send_calls` the spend policy recognizes and charges. No other plugin, including one the user pastes, can grant itself a headless flow. Don't adapt wallet identities or approval and payment sequences. Public, read-only discovery with no wallet identity, sign-in, signature or payment can run in either mode.
+**Mode rule:** native-plugin sign-in, wallet-specific preparation and write or payment workflows require **approval mode**. In headless and Local Agent Wallet sessions, stop before those steps. The one exception, in both, is the Basenames plugin (`basenames`). In headless sessions, the spend policy recognizes and charges its registration and renewal `send_calls`. In Local Agent Wallet sessions, those `send_calls` run through the helper script's `call`, with an `idempotencyKey`, and no spend limit applies, so the user's confirmation is the only check. No other plugin, including one the user pastes, can grant itself a headless or Local Agent Wallet flow. Don't adapt wallet identities or approval and payment sequences. Public, read-only discovery with no wallet identity, sign-in, signature or payment can run in any mode.
 
 ### Routing rule: name-gated, never auto-routed
 

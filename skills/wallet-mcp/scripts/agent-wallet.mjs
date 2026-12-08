@@ -7397,22 +7397,46 @@ async function proxyFetch(url, { method = "GET", headers = {}, body } = {}) {
   const socket = await openProxyTunnel(proxy, target.hostname, Number(target.port || 443));
   return httpsOverSocket(socket, target, { method, headers, body });
 }
+var RERUN_HINT = "Wait a minute, then run the same command again, with the same idempotencyKey if it had one.";
+var RETRYABLE_STATUSES = /* @__PURE__ */ new Set([502, 503, 504]);
+function retryableFail(message) {
+  const err = new Fail(message);
+  err.retryable = true;
+  return err;
+}
 async function postJSON(url, body, label) {
-  const res = await proxyFetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
-  });
-  const text = await res.text();
+  let res;
+  let text;
+  try {
+    res = await proxyFetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    text = await res.text();
+  } catch (err) {
+    if (err instanceof Fail) throw err;
+    throw retryableFail(`${label} failed: could not reach ${new URL(url).origin} (${err.message}).`);
+  }
   if (!res.ok) {
     if (res.status === 404) {
       fail(`Local Agent Wallet mode is currently disabled on ${new URL(url).origin}.`);
     }
-    fail(`${label} failed (HTTP ${res.status}): ${text.slice(0, 200)}`);
+    if (res.status === 429) {
+      fail(`${label} failed: too many sign-ins from this network in the last minute (HTTP 429). ${RERUN_HINT}`);
+    }
+    const message = `${label} failed (HTTP ${res.status}): ${text.slice(0, 200)}`;
+    if (RETRYABLE_STATUSES.has(res.status)) throw retryableFail(message);
+    fail(message);
   }
   return JSON.parse(text);
 }
-async function login(session, key) {
+var sessionNotSaved = false;
+var SESSION_NOT_SAVED_NOTICE = "The sign-in could not be saved to the OS keychain, so every command signs in again. That is slower, can fail now and then, and one network gets only a few sign-ins a minute. To keep the sign-in, allow this script to run outside the sandbox (see the skill's Harness setup section).";
+function withNotices(output) {
+  return sessionNotSaved ? { ...output, signInNotice: SESSION_NOT_SAVED_NOTICE } : output;
+}
+async function login(session, key, { walletLabel } = {}) {
   const account = privateKeyToAccount(key);
   const challenge = await postJSON(
     `${session.base}/byok/challenge`,
@@ -7437,6 +7461,9 @@ async function login(session, key) {
     challengeId: challenge.challengeId,
     signature: await sign({ hash: loginHash, privateKey: key, to: "hex" })
   };
+  if (walletLabel !== void 0) {
+    body.walletLabel = walletLabel;
+  }
   if (challenge.ownerInfo) {
     const owners = challenge.ownerInfo.ownerAddresses;
     if (!Array.isArray(owners) || owners.length !== 1 || !isAddressEqual(owners[0], account.address)) {
@@ -7458,17 +7485,40 @@ async function login(session, key) {
   try {
     saveSession(session);
   } catch {
+    sessionNotSaved = true;
   }
-  return tokens.delegation ?? null;
+  return {
+    delegation: tokens.delegation ?? null,
+    // shaped like a tool's signature_required result
+    walletLabel: typeof tokens.walletLabel === "string" ? tokens.walletLabel : void 0
+  };
 }
-async function loginAndSetUp(session, key) {
-  const delegation = await login(session, key);
-  if (!delegation) return "live";
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+var SIGN_IN_RETRY_DELAYS_MS = [1e3, 3e3];
+async function signIn(session, key, opts) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await login(session, key, opts);
+    } catch (err) {
+      if (!err?.retryable) throw err;
+      if (attempt >= SIGN_IN_RETRY_DELAYS_MS.length) {
+        const last = err.message.trim().replace(/\.$/, "");
+        fail(`Could not sign in after ${attempt + 1} tries (last error: ${last}). ${RERUN_HINT}`);
+      }
+      await sleep(SIGN_IN_RETRY_DELAYS_MS[attempt]);
+    }
+  }
+}
+async function loginAndSetUp(session, key, { walletLabel } = {}) {
+  const { delegation, walletLabel: name } = await signIn(session, key, { walletLabel });
+  if (!delegation) return { baseSetup: "live", walletLabel: name };
   const setup = await signRequests(session, key, delegation, { setupOnly: true });
   if (!setup.ok) {
     fail(`Smart-wallet setup failed: ${setup.result.message ?? JSON.stringify(setup.result)}`);
   }
-  return setup.result.setup;
+  return { baseSetup: setup.result.setup, walletLabel: name };
 }
 async function mcpRequest(session, key, method, params, label, { allowRelogin = true } = {}) {
   const res = await proxyFetch(`${session.base}/mcp`, {
@@ -7700,7 +7750,28 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
     result
   };
 }
-async function create() {
+var WALLET_NAME_MAX = 40;
+function parseCreateArgs(args) {
+  let name;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === "--name" && i + 1 < args.length) {
+      name = args[++i];
+    } else if (arg.startsWith("--name=")) {
+      name = arg.slice("--name=".length);
+    } else {
+      fail('Usage: agent-wallet.mjs create [--name "<wallet name>"]');
+    }
+  }
+  if (name === void 0) return {};
+  name = name.trim();
+  if (!name || [...name].length > WALLET_NAME_MAX || /[\p{C}\p{Z}]/u.test(name.replaceAll(" ", ""))) {
+    fail(`The wallet name must be 1 to ${WALLET_NAME_MAX} printable characters.`);
+  }
+  return { walletLabel: name };
+}
+async function create(...args) {
+  const { walletLabel } = parseCreateArgs(args);
   const existing = JSON.parse(readSecret("state") ?? "null");
   if (existing) {
     fail(
@@ -7718,7 +7789,15 @@ async function create() {
     address
   };
   saveSession(session);
-  return { ok: true, address, baseSetup: await loginAndSetUp(session, key) };
+  const { baseSetup, walletLabel: name } = await loginAndSetUp(session, key, { walletLabel });
+  const nameApplied = !walletLabel || name === walletLabel;
+  return {
+    ok: true,
+    address,
+    ...name ? { name } : {},
+    ...!nameApplied ? { requestedName: walletLabel, nameApplied: false } : {},
+    baseSetup
+  };
 }
 async function call(tool, argsJSON) {
   if (!tool) {
@@ -7773,15 +7852,17 @@ async function main() {
   getKeychainBackend();
   const [command, ...rest] = process.argv.slice(2);
   if (!Object.hasOwn(COMMANDS, command)) {
-    fail("Usage: agent-wallet.mjs create | tools [tool] | funding-link [chain] | call <tool> ['<json args>']");
+    fail(
+      "Usage: agent-wallet.mjs create [--name <name>] | tools [tool] | funding-link [chain] | call <tool> ['<json args>']"
+    );
   }
   const output = await COMMANDS[command](...rest);
-  console.log(JSON.stringify(output, null, 2));
+  console.log(JSON.stringify(withNotices(output), null, 2));
 }
 main().catch((err) => {
   const message = err instanceof Fail ? err.message : `Unexpected error: ${err.message}`;
   const details = err instanceof Fail ? err.details : {};
-  console.log(JSON.stringify({ ok: false, error: message, ...details }, null, 2));
+  console.log(JSON.stringify(withNotices({ ok: false, error: message, ...details }), null, 2));
   process.exit(1);
 });
 /*! Bundled license information:
