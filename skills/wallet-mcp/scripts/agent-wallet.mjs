@@ -13,11 +13,20 @@ var init_define_ALLOWED_HOSTS = __esm({
   }
 });
 
+// <define:__FUNDING_ORIGINS__>
+var define_FUNDING_ORIGINS_default;
+var init_define_FUNDING_ORIGINS = __esm({
+  "<define:__FUNDING_ORIGINS__>"() {
+    define_FUNDING_ORIGINS_default = ["https://wallet.coinbase.com"];
+  }
+});
+
 // node_modules/abitype/dist/esm/version.js
 var version;
 var init_version = __esm({
   "node_modules/abitype/dist/esm/version.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     version = "1.2.3";
   }
 });
@@ -27,6 +36,7 @@ var BaseError;
 var init_errors = __esm({
   "node_modules/abitype/dist/esm/errors.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_version();
     BaseError = class _BaseError extends Error {
       constructor(shortMessage, args = {}) {
@@ -91,6 +101,7 @@ var bytesRegex, integerRegex, isTupleRegex;
 var init_regex = __esm({
   "node_modules/abitype/dist/esm/regex.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     bytesRegex = /^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/;
     integerRegex = /^u?int(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?$/;
     isTupleRegex = /^\(.+?\).*?$/;
@@ -126,6 +137,7 @@ var tupleRegex;
 var init_formatAbiParameter = __esm({
   "node_modules/abitype/dist/esm/human-readable/formatAbiParameter.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_regex();
     tupleRegex = /^tuple(?<array>(\[(\d*)\])*)$/;
   }
@@ -146,6 +158,7 @@ function formatAbiParameters(abiParameters) {
 var init_formatAbiParameters = __esm({
   "node_modules/abitype/dist/esm/human-readable/formatAbiParameters.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_formatAbiParameter();
   }
 });
@@ -167,6 +180,7 @@ function formatAbiItem(abiItem) {
 var init_formatAbiItem = __esm({
   "node_modules/abitype/dist/esm/human-readable/formatAbiItem.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_formatAbiParameters();
   }
 });
@@ -215,6 +229,7 @@ var errorSignatureRegex, eventSignatureRegex, functionSignatureRegex, structSign
 var init_signatures = __esm({
   "node_modules/abitype/dist/esm/human-readable/runtime/signatures.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_regex();
     errorSignatureRegex = /^error (?<name>[a-zA-Z$_][a-zA-Z0-9$_]*)\((?<parameters>.*?)\)$/;
     eventSignatureRegex = /^event (?<name>[a-zA-Z$_][a-zA-Z0-9$_]*)\((?<parameters>.*?)\)$/;
@@ -243,6 +258,7 @@ var UnknownTypeError, UnknownSolidityTypeError;
 var init_abiItem = __esm({
   "node_modules/abitype/dist/esm/human-readable/errors/abiItem.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_errors();
     UnknownTypeError = class extends BaseError {
       constructor({ type }) {
@@ -280,6 +296,7 @@ var InvalidAbiParametersError, InvalidParameterError, SolidityProtectedKeywordEr
 var init_abiParameter = __esm({
   "node_modules/abitype/dist/esm/human-readable/errors/abiParameter.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_errors();
     InvalidAbiParametersError = class extends BaseError {
       constructor({ params }) {
@@ -379,6 +396,7 @@ var InvalidSignatureError, UnknownSignatureError, InvalidStructSignatureError;
 var init_signature = __esm({
   "node_modules/abitype/dist/esm/human-readable/errors/signature.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_errors();
     InvalidSignatureError = class extends BaseError {
       constructor({ signature, type }) {
@@ -428,6 +446,7 @@ var CircularReferenceError;
 var init_struct = __esm({
   "node_modules/abitype/dist/esm/human-readable/errors/struct.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_errors();
     CircularReferenceError = class extends BaseError {
       constructor({ type }) {
@@ -450,6 +469,7 @@ var InvalidParenthesisError;
 var init_splitParameters = __esm({
   "node_modules/abitype/dist/esm/human-readable/errors/splitParameters.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_errors();
     InvalidParenthesisError = class extends BaseError {
       constructor({ current, depth }) {
@@ -491,6 +511,7 @@ var parameterCache;
 var init_cache = __esm({
   "node_modules/abitype/dist/esm/human-readable/runtime/cache.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     parameterCache = /* @__PURE__ */ new Map([
       // Unnamed
       ["address", { type: "address" }],
@@ -746,6 +767,7 @@ var abiParameterWithoutTupleRegex, abiParameterWithTupleRegex, dynamicIntegerReg
 var init_utils = __esm({
   "node_modules/abitype/dist/esm/human-readable/runtime/utils.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_regex();
     init_abiItem();
     init_abiParameter();
@@ -832,6 +854,7 @@ var typeWithoutTupleRegex;
 var init_structs = __esm({
   "node_modules/abitype/dist/esm/human-readable/runtime/structs.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_regex();
     init_abiItem();
     init_abiParameter();
@@ -859,6 +882,7 @@ function parseAbi(signatures) {
 var init_parseAbi = __esm({
   "node_modules/abitype/dist/esm/human-readable/parseAbi.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_signatures();
     init_structs();
     init_utils();
@@ -895,6 +919,7 @@ function parseAbiParameters(params) {
 var init_parseAbiParameters = __esm({
   "node_modules/abitype/dist/esm/human-readable/parseAbiParameters.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_abiParameter();
     init_signatures();
     init_structs();
@@ -907,6 +932,7 @@ var init_parseAbiParameters = __esm({
 var init_exports = __esm({
   "node_modules/abitype/dist/esm/exports/index.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_formatAbiItem();
     init_parseAbi();
     init_parseAbiParameters();
@@ -933,6 +959,7 @@ function formatAbiParam(param, { includeName }) {
 var init_formatAbiItem2 = __esm({
   "node_modules/viem/_esm/utils/abi/formatAbiItem.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_abi();
   }
 });
@@ -946,6 +973,7 @@ function size(value) {
 var init_size = __esm({
   "node_modules/viem/_esm/utils/data/size.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
   }
 });
 
@@ -954,6 +982,7 @@ var version2;
 var init_version2 = __esm({
   "node_modules/viem/_esm/errors/version.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     version2 = "2.58.7";
   }
 });
@@ -970,6 +999,7 @@ var errorConfig, BaseError2;
 var init_base = __esm({
   "node_modules/viem/_esm/errors/base.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_version2();
     errorConfig = {
       getDocsUrl: ({ docsBaseUrl, docsPath: docsPath2 = "", docsSlug }) => docsPath2 ? `${docsBaseUrl ?? "https://viem.sh"}${docsPath2}${docsSlug ? `#${docsSlug}` : ""}` : void 0,
@@ -1024,6 +1054,7 @@ var AbiDecodingDataSizeTooSmallError, AbiDecodingZeroDataError, AbiEncodingArray
 var init_abi = __esm({
   "node_modules/viem/_esm/errors/abi.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_formatAbiItem2();
     init_size();
     init_base();
@@ -1166,6 +1197,7 @@ function isHex(value, { even = false, strict = true } = {}) {
 var init_isHex = __esm({
   "node_modules/viem/_esm/utils/data/isHex.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
   }
 });
 
@@ -1174,6 +1206,7 @@ var SliceOffsetOutOfBoundsError, SizeExceedsPaddingSizeError;
 var init_data = __esm({
   "node_modules/viem/_esm/errors/data.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
     SliceOffsetOutOfBoundsError = class extends BaseError2 {
       constructor({ offset, position, size: size2 }) {
@@ -1230,6 +1263,7 @@ function padBytes(bytes, { dir, size: size2 = 32 } = {}) {
 var init_pad = __esm({
   "node_modules/viem/_esm/utils/data/pad.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_data();
   }
 });
@@ -1239,6 +1273,7 @@ var IntegerOutOfRangeError, InvalidBytesBooleanError, SizeOverflowError;
 var init_encoding = __esm({
   "node_modules/viem/_esm/errors/encoding.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
     IntegerOutOfRangeError = class extends BaseError2 {
       constructor({ max, min, signed, size: size2, value }) {
@@ -1292,6 +1327,7 @@ function trim(hexOrBytes, { dir = "left" } = {}) {
 var init_trim = __esm({
   "node_modules/viem/_esm/utils/data/trim.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
   }
 });
 
@@ -1340,6 +1376,7 @@ function hexToNumber(hex, opts = {}) {
 var init_fromHex = __esm({
   "node_modules/viem/_esm/utils/encoding/fromHex.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_encoding();
     init_size();
   }
@@ -1421,6 +1458,7 @@ var hexes, nativeToHex;
 var init_toHex = __esm({
   "node_modules/viem/_esm/utils/encoding/toHex.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_encoding();
     init_pad();
     init_fromHex();
@@ -1545,6 +1583,7 @@ var encoder, nibbles, charCodeMap;
 var init_toBytes = __esm({
   "node_modules/viem/_esm/utils/encoding/toBytes.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
     init_isHex();
     init_pad();
@@ -1590,6 +1629,7 @@ var U32_MASK64, _32n, rotlSH, rotlSL, rotlBH, rotlBL;
 var init_u64 = __esm({
   "node_modules/@noble/hashes/esm/_u64.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     U32_MASK64 = /* @__PURE__ */ BigInt(2 ** 32 - 1);
     _32n = /* @__PURE__ */ BigInt(32);
     rotlSH = (h, l, s) => h << s | l >>> 32 - s;
@@ -1605,6 +1645,7 @@ var crypto;
 var init_cryptoNode = __esm({
   "node_modules/@noble/hashes/esm/cryptoNode.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     crypto = nc && typeof nc === "object" && "webcrypto" in nc ? nc.webcrypto : nc && typeof nc === "object" && "randomBytes" in nc ? nc : void 0;
   }
 });
@@ -1712,6 +1753,7 @@ var isLE, swap32IfBE, Hash;
 var init_utils2 = __esm({
   "node_modules/@noble/hashes/esm/utils.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_cryptoNode();
     isLE = /* @__PURE__ */ (() => new Uint8Array(new Uint32Array([287454020]).buffer)[0] === 68)();
     swap32IfBE = isLE ? (u) => u : byteSwap32;
@@ -1765,6 +1807,7 @@ var _0n, _1n, _2n, _7n, _256n, _0x71n, SHA3_PI, SHA3_ROTL, _SHA3_IOTA, IOTAS, SH
 var init_sha3 = __esm({
   "node_modules/@noble/hashes/esm/sha3.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_u64();
     init_utils2();
     _0n = BigInt(0);
@@ -1920,6 +1963,7 @@ function keccak256(value, to_) {
 var init_keccak256 = __esm({
   "node_modules/viem/_esm/utils/hash/keccak256.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_sha3();
     init_isHex();
     init_toBytes();
@@ -1932,6 +1976,7 @@ var LruMap;
 var init_lru = __esm({
   "node_modules/viem/_esm/utils/lru.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     LruMap = class extends Map {
       maxSize;
       constructor(size2) {
@@ -1969,6 +2014,7 @@ var hash;
 var init_hashSignature = __esm({
   "node_modules/viem/_esm/utils/hash/hashSignature.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_toBytes();
     init_keccak256();
     hash = (value) => keccak256(toBytes(value));
@@ -2021,6 +2067,7 @@ function normalizeSignature(signature) {
 var init_normalizeSignature = __esm({
   "node_modules/viem/_esm/utils/hash/normalizeSignature.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
   }
 });
@@ -2030,6 +2077,7 @@ var toSignature;
 var init_toSignature = __esm({
   "node_modules/viem/_esm/utils/hash/toSignature.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_exports();
     init_normalizeSignature();
     toSignature = (def) => {
@@ -2057,6 +2105,7 @@ var signatureHashCache;
 var init_toSignatureHash = __esm({
   "node_modules/viem/_esm/utils/hash/toSignatureHash.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_exports();
     init_lru();
     init_hashSignature();
@@ -2070,6 +2119,7 @@ var toEventSelector;
 var init_toEventSelector = __esm({
   "node_modules/viem/_esm/utils/hash/toEventSelector.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_toSignatureHash();
     toEventSelector = toSignatureHash;
   }
@@ -2080,6 +2130,7 @@ var InvalidAddressError;
 var init_address = __esm({
   "node_modules/viem/_esm/errors/address.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
     InvalidAddressError = class extends BaseError2 {
       constructor({ address }) {
@@ -2121,6 +2172,7 @@ var checksumAddressCache;
 var init_getAddress = __esm({
   "node_modules/viem/_esm/utils/address/getAddress.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_toBytes();
     init_keccak256();
     init_lru();
@@ -2146,6 +2198,7 @@ var addressRegex, isAddressCache;
 var init_isAddress = __esm({
   "node_modules/viem/_esm/utils/address/isAddress.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_lru();
     init_getAddress();
     addressRegex = /^0x[a-fA-F0-9]{40}$/;
@@ -2181,6 +2234,7 @@ function concatHex(values) {
 var init_concat = __esm({
   "node_modules/viem/_esm/utils/data/concat.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
   }
 });
 
@@ -2189,6 +2243,7 @@ var bytesRegex2, integerRegex2;
 var init_regex2 = __esm({
   "node_modules/viem/_esm/utils/regex.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     bytesRegex2 = /^bytes([1-9]|1[0-9]|2[0-9]|3[0-2])?$/;
     integerRegex2 = /^(u?int)(8|16|24|32|40|48|56|64|72|80|88|96|104|112|120|128|136|144|152|160|168|176|184|192|200|208|216|224|232|240|248|256)?$/;
   }
@@ -2449,6 +2504,7 @@ var zeros, integerBounds;
 var init_encodeAbiParameters = __esm({
   "node_modules/viem/_esm/utils/abi/encodeAbiParameters.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_abi();
     init_address();
     init_base();
@@ -2509,6 +2565,7 @@ function sliceHex(value_, start, end, { strict } = {}) {
 var init_slice = __esm({
   "node_modules/viem/_esm/utils/data/slice.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_data();
     init_isHex();
     init_size();
@@ -2520,6 +2577,7 @@ var toFunctionSelector;
 var init_toFunctionSelector = __esm({
   "node_modules/viem/_esm/utils/hash/toFunctionSelector.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_slice();
     init_toSignatureHash();
     toFunctionSelector = (fn) => slice(toSignatureHash(fn), 0, 4);
@@ -2676,6 +2734,7 @@ function getComponentValue(arg, component, index) {
 var init_getAbiItem = __esm({
   "node_modules/viem/_esm/utils/abi/getAbiItem.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_abi();
     init_isHex();
     init_isAddress();
@@ -2717,6 +2776,7 @@ var docsPath, selectors;
 var init_prepareEncodeFunctionData = __esm({
   "node_modules/viem/_esm/utils/abi/prepareEncodeFunctionData.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_abi();
     init_toFunctionSelector();
     init_lru();
@@ -2745,6 +2805,7 @@ function encodeFunctionData(parameters) {
 var init_encodeFunctionData = __esm({
   "node_modules/viem/_esm/utils/abi/encodeFunctionData.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_encodeAbiParameters();
     init_prepareEncodeFunctionData();
   }
@@ -2755,6 +2816,7 @@ var NegativeOffsetError, PositionOutOfBoundsError, RecursiveReadLimitExceededErr
 var init_cursor = __esm({
   "node_modules/viem/_esm/errors/cursor.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
     NegativeOffsetError = class extends BaseError2 {
       constructor({ offset }) {
@@ -2789,6 +2851,7 @@ var staticCursor;
 var init_cursor2 = __esm({
   "node_modules/viem/_esm/utils/cursor.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_cursor();
     staticCursor = {
       bytes: new Uint8Array(),
@@ -2994,6 +3057,7 @@ function bytesToNumber(bytes, opts = {}) {
 var init_fromBytes = __esm({
   "node_modules/viem/_esm/utils/encoding/fromBytes.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_encoding();
     init_trim();
     init_fromHex();
@@ -3267,6 +3331,7 @@ var lastSize, decoder, AbiDecodingSizeLimitExceededError;
 var init_decodeAbiParameters = __esm({
   "node_modules/viem/_esm/utils/abi/decodeAbiParameters.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_abi();
     init_base();
     init_getAddress();
@@ -3290,6 +3355,7 @@ var stringify;
 var init_stringify = __esm({
   "node_modules/viem/_esm/utils/stringify.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     stringify = (value, replacer, space) => JSON.stringify(value, (key, value_) => {
       const value2 = typeof value_ === "bigint" ? value_.toString() : value_;
       return typeof replacer === "function" ? replacer(key, value2) : value2;
@@ -3317,16 +3383,75 @@ function format(value, decimals = 0) {
 function formatGwei(wei, unit = "wei") {
   return format(wei, exponents.gwei - exponents[unit]);
 }
-var exponents, InvalidDecimalsError;
+function from(value, decimals = 0) {
+  if (!Number.isInteger(decimals) || decimals < 0)
+    throw new InvalidDecimalsError({ decimals });
+  if (!/^-?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$/.test(value))
+    throw new InvalidDecimalNumberError({ value });
+  let [integer = "", fraction = "0"] = value.split(".");
+  const negative = integer.startsWith("-");
+  if (negative)
+    integer = integer.slice(1);
+  if (integer === "")
+    integer = "0";
+  fraction = fraction.replace(/(0+)$/, "");
+  if (decimals === 0) {
+    if (fraction.length > 0 && Number.parseInt(fraction[0], 10) >= 5)
+      integer = `${BigInt(integer) + 1n}`;
+    fraction = "";
+  } else if (fraction.length > decimals) {
+    const left = fraction.slice(0, decimals);
+    const roundDigit = Number.parseInt(fraction.slice(decimals, decimals + 1), 10);
+    if (roundDigit >= 5) {
+      const carried = carry(left);
+      if (carried.length > decimals) {
+        fraction = carried.slice(1);
+        integer = `${BigInt(integer) + 1n}`;
+      } else {
+        fraction = carried;
+      }
+    } else {
+      fraction = left;
+    }
+  } else {
+    fraction = fraction.padEnd(decimals, "0");
+  }
+  return BigInt(`${negative ? "-" : ""}${integer}${fraction}`);
+}
+function carry(digits) {
+  const out = digits.split("");
+  let i = out.length - 1;
+  while (i >= 0) {
+    const d = Number.parseInt(out[i], 10) + 1;
+    if (d < 10) {
+      out[i] = String(d);
+      return out.join("");
+    }
+    out[i] = "0";
+    i--;
+  }
+  return `1${out.join("")}`;
+}
+function fromEther(ether, unit = "wei") {
+  return from(ether, exponents.ether - exponents[unit]);
+}
+var exponents, InvalidDecimalNumberError, InvalidDecimalsError;
 var init_Value = __esm({
   "node_modules/viem/_esm/utils/unit/Value.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     exponents = {
       wei: 0,
       gwei: 9,
       szabo: 12,
       finney: 15,
       ether: 18
+    };
+    InvalidDecimalNumberError = class extends Error {
+      name = "Value.InvalidDecimalNumberError";
+      constructor({ value }) {
+        super(`Value \`${value}\` is not a valid decimal number.`);
+      }
     };
     InvalidDecimalsError = class extends Error {
       name = "Value.InvalidDecimalsError";
@@ -3344,6 +3469,7 @@ function formatGwei2(wei, unit = "wei") {
 var init_formatGwei = __esm({
   "node_modules/viem/_esm/utils/unit/formatGwei.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_Value();
   }
 });
@@ -3362,6 +3488,7 @@ var InvalidLegacyVError, InvalidSerializableTransactionError, InvalidStorageKeyS
 var init_transaction = __esm({
   "node_modules/viem/_esm/errors/transaction.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
     InvalidLegacyVError = class extends BaseError2 {
       constructor({ v }) {
@@ -3404,6 +3531,7 @@ var FeeCapTooHighError, TipAboveFeeCapError;
 var init_node = __esm({
   "node_modules/viem/_esm/errors/node.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_formatGwei();
     init_base();
     FeeCapTooHighError = class extends BaseError2 {
@@ -3434,6 +3562,7 @@ var maxInt8, maxInt16, maxInt24, maxInt32, maxInt40, maxInt48, maxInt56, maxInt6
 var init_number = __esm({
   "node_modules/viem/_esm/constants/number.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     maxInt8 = 2n ** (8n - 1n) - 1n;
     maxInt16 = 2n ** (16n - 1n) - 1n;
     maxInt24 = 2n ** (24n - 1n) - 1n;
@@ -3538,6 +3667,7 @@ var InvalidChainIdError;
 var init_chain = __esm({
   "node_modules/viem/_esm/errors/chain.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_base();
     InvalidChainIdError = class extends BaseError2 {
       constructor({ chainId }) {
@@ -3570,6 +3700,7 @@ var HashMD, SHA256_IV;
 var init_md = __esm({
   "node_modules/@noble/hashes/esm/_md.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_utils2();
     HashMD = class extends Hash {
       constructor(blockLen, outputLen, padOffset, isLE2) {
@@ -3679,6 +3810,7 @@ var SHA256_K, SHA256_W, SHA256, sha256;
 var init_sha2 = __esm({
   "node_modules/@noble/hashes/esm/sha2.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_md();
     init_utils2();
     SHA256_K = /* @__PURE__ */ Uint32Array.from([
@@ -3833,6 +3965,7 @@ function isAddressEqual(a, b) {
 var init_isAddressEqual = __esm({
   "node_modules/viem/_esm/utils/address/isAddressEqual.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_address();
     init_isAddress();
   }
@@ -4039,6 +4172,7 @@ var _0n2, _1n2, hasHexBuiltin, hexes2, asciis, isPosBig, bitMask, u8n, u8fr, val
 var init_utils3 = __esm({
   "node_modules/@noble/curves/esm/abstract/utils.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     _0n2 = /* @__PURE__ */ BigInt(0);
     _1n2 = /* @__PURE__ */ BigInt(1);
     hasHexBuiltin = // @ts-ignore
@@ -4080,6 +4214,7 @@ function decodeFunctionData(parameters) {
 var init_decodeFunctionData = __esm({
   "node_modules/viem/_esm/utils/abi/decodeFunctionData.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_abi();
     init_slice();
     init_toFunctionSelector();
@@ -4093,6 +4228,7 @@ var HMAC, hmac;
 var init_hmac = __esm({
   "node_modules/@noble/hashes/esm/hmac.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_utils2();
     HMAC = class extends Hash {
       constructor(hash2, _key) {
@@ -4414,6 +4550,7 @@ var _0n3, _1n3, _2n2, _3n, _4n, _5n, _8n, FIELD_FIELDS;
 var init_modular = __esm({
   "node_modules/@noble/curves/esm/abstract/modular.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_utils2();
     init_utils3();
     _0n3 = BigInt(0);
@@ -4678,6 +4815,7 @@ var _0n4, _1n4, pointPrecomputes, pointWindowSizes;
 var init_curve = __esm({
   "node_modules/@noble/curves/esm/abstract/curve.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_modular();
     init_utils3();
     _0n4 = BigInt(0);
@@ -5201,7 +5339,7 @@ function weierstrass(curveDef) {
   function normalizeS(s) {
     return isBiggerThanHalfOrder(s) ? modN(-s) : s;
   }
-  const slcNum = (b, from, to) => bytesToNumberBE(b.slice(from, to));
+  const slcNum = (b, from2, to) => bytesToNumberBE(b.slice(from2, to));
   class Signature {
     constructor(r, s, recovery) {
       aInRange("r", r, _1n5, CURVE_ORDER);
@@ -5466,6 +5604,7 @@ var DERErr, DER, _0n5, _1n5, _2n3, _3n2, _4n2;
 var init_weierstrass = __esm({
   "node_modules/@noble/curves/esm/abstract/weierstrass.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_curve();
     init_modular();
     init_utils3();
@@ -5597,6 +5736,7 @@ function createCurve(curveDef, defHash) {
 var init_shortw_utils = __esm({
   "node_modules/@noble/curves/esm/_shortw_utils.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_hmac();
     init_utils2();
     init_weierstrass();
@@ -5630,6 +5770,7 @@ var secp256k1P, secp256k1N, _0n6, _1n6, _2n4, divNearest, Fpk1, secp256k1;
 var init_secp256k1 = __esm({
   "node_modules/@noble/curves/esm/secp256k1.js"() {
     init_define_ALLOWED_HOSTS();
+    init_define_FUNDING_ORIGINS();
     init_sha2();
     init_shortw_utils();
     init_modular();
@@ -5682,19 +5823,22 @@ var init_secp256k1 = __esm({
 
 // agent-wallet.src.mjs
 init_define_ALLOWED_HOSTS();
-import { execFileSync } from "node:child_process";
+init_define_FUNDING_ORIGINS();
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import http from "node:http";
 import https from "node:https";
 import tls from "node:tls";
 
 // node_modules/viem/_esm/index.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_exports();
 
 // node_modules/viem/_esm/accounts/utils/publicKeyToAddress.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_base();
 init_getAddress();
 init_keccak256();
@@ -5717,12 +5861,14 @@ var InvalidPublicKeyError = class extends BaseError2 {
 
 // node_modules/viem/_esm/utils/authorization/hashAuthorization.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_concat();
 init_toBytes();
 init_toHex();
 
 // node_modules/viem/_esm/utils/encoding/toRlp.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_base();
 init_cursor2();
 init_toBytes();
@@ -5870,6 +6016,7 @@ function hashAuthorization(parameters) {
 
 // node_modules/viem/_esm/utils/blob/blobsToCommitments.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_toBytes();
 init_toHex();
 function blobsToCommitments(parameters) {
@@ -5884,6 +6031,7 @@ function blobsToCommitments(parameters) {
 
 // node_modules/viem/_esm/utils/blob/blobsToProofs.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_toBytes();
 init_toHex();
 function blobsToProofs(parameters) {
@@ -5902,16 +6050,20 @@ function blobsToProofs(parameters) {
 
 // node_modules/viem/_esm/utils/blob/commitmentsToVersionedHashes.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/utils/blob/commitmentToVersionedHash.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_toHex();
 
 // node_modules/viem/_esm/utils/hash/sha256.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/@noble/hashes/esm/sha256.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_sha2();
 var sha2562 = sha256;
 
@@ -5953,12 +6105,15 @@ function commitmentsToVersionedHashes(parameters) {
 
 // node_modules/viem/_esm/utils/blob/toBlobSidecars.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/utils/blob/toBlobs.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/constants/blob.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 var blobsPerTransaction = 6;
 var bytesPerFieldElement = 32;
 var fieldElementsPerBlob = 4096;
@@ -5969,9 +6124,11 @@ var maxBytesPerTransaction = bytesPerBlob * blobsPerTransaction - // terminator 
 
 // node_modules/viem/_esm/errors/blob.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/constants/kzg.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 var versionedHashVersionKzg = 1;
 
 // node_modules/viem/_esm/errors/blob.js
@@ -6066,6 +6223,7 @@ function toBlobSidecars(parameters) {
 
 // node_modules/viem/_esm/utils/transaction/getTransactionType.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_transaction();
 function getTransactionType(transaction) {
   if (transaction.type)
@@ -6087,13 +6245,16 @@ function getTransactionType(transaction) {
 
 // node_modules/viem/_esm/utils/index.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/utils/authorization/serializeAuthorizationList.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_toHex();
 
 // node_modules/viem/_esm/utils/transaction/serializeTransaction.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_transaction();
 init_concat();
 init_trim();
@@ -6101,6 +6262,7 @@ init_toHex();
 
 // node_modules/viem/_esm/utils/transaction/assertTransaction.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_number();
 init_address();
 init_base();
@@ -6179,6 +6341,7 @@ function assertTransactionLegacy(transaction) {
 
 // node_modules/viem/_esm/utils/transaction/serializeAccessList.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_address();
 init_transaction();
 init_isAddress();
@@ -6427,13 +6590,16 @@ init_toHex();
 
 // node_modules/viem/_esm/utils/signature/hashMessage.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_keccak256();
 
 // node_modules/viem/_esm/utils/signature/toPrefixedMessage.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/constants/strings.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 var presignMessagePrefix = "Ethereum Signed Message:\n";
 
 // node_modules/viem/_esm/utils/signature/toPrefixedMessage.js
@@ -6459,6 +6625,7 @@ function hashMessage(message, to_) {
 
 // node_modules/viem/_esm/utils/signature/hashTypedData.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_encodeAbiParameters();
 init_concat();
 init_toHex();
@@ -6466,11 +6633,13 @@ init_keccak256();
 
 // node_modules/viem/_esm/utils/typedData.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_abi();
 init_address();
 
 // node_modules/viem/_esm/errors/typedData.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_stringify();
 init_base();
 var InvalidDomainError = class extends BaseError2 {
@@ -6725,8 +6894,17 @@ function encodeField({ typeHashes, types: types2, name, type, value }) {
   return [{ type }, value];
 }
 
+// node_modules/viem/_esm/utils/unit/parseEther.js
+init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
+init_Value();
+function parseEther(ether, unit = "wei") {
+  return fromEther(ether, unit);
+}
+
 // node_modules/viem/_esm/utils/signature/serializeSignature.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_secp256k1();
 init_fromHex();
 init_toBytes();
@@ -6755,14 +6933,17 @@ init_keccak256();
 
 // node_modules/viem/_esm/account-abstraction/index.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/account-abstraction/utils/userOperation/getUserOperationHash.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_encodeAbiParameters();
 init_keccak256();
 
 // node_modules/viem/_esm/account-abstraction/utils/userOperation/getInitCode.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_concat();
 function getInitCode(userOperation, options = {}) {
   const { forHash } = options;
@@ -6779,9 +6960,11 @@ function getInitCode(userOperation, options = {}) {
 
 // node_modules/viem/_esm/account-abstraction/utils/userOperation/getUserOperationTypedData.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/account-abstraction/utils/userOperation/toPackedUserOperation.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_concat();
 init_pad();
 init_size();
@@ -6931,9 +7114,11 @@ function getUserOperationHash(parameters) {
 
 // node_modules/viem/_esm/accounts/index.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 
 // node_modules/viem/_esm/accounts/generatePrivateKey.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_secp256k1();
 init_toHex();
 function generatePrivateKey() {
@@ -6942,11 +7127,13 @@ function generatePrivateKey() {
 
 // node_modules/viem/_esm/accounts/privateKeyToAccount.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_secp256k1();
 init_toHex();
 
 // node_modules/viem/_esm/accounts/toAccount.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_address();
 init_isAddress();
 function toAccount(source) {
@@ -6975,6 +7162,7 @@ function toAccount(source) {
 
 // node_modules/viem/_esm/accounts/utils/sign.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_secp256k1();
 init_isHex();
 init_toBytes();
@@ -7000,6 +7188,7 @@ async function sign({ hash: hash2, privateKey, to = "object" }) {
 
 // node_modules/viem/_esm/accounts/utils/signAuthorization.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 async function signAuthorization(parameters) {
   const { chainId, nonce, privateKey, to = "object" } = parameters;
   const address = parameters.contractAddress ?? parameters.address;
@@ -7020,12 +7209,14 @@ async function signAuthorization(parameters) {
 
 // node_modules/viem/_esm/accounts/utils/signMessage.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 async function signMessage({ message, privateKey }) {
   return await sign({ hash: hashMessage(message), privateKey, to: "hex" });
 }
 
 // node_modules/viem/_esm/accounts/utils/signTransaction.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 init_keccak256();
 async function signTransaction(parameters) {
   const { privateKey, transaction, serializer = serializeTransaction } = parameters;
@@ -7046,6 +7237,7 @@ async function signTransaction(parameters) {
 
 // node_modules/viem/_esm/accounts/utils/signTypedData.js
 init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
 async function signTypedData(parameters) {
   const { privateKey, ...typedData } = parameters;
   return await sign({
@@ -7090,6 +7282,17 @@ function privateKeyToAccount(privateKey, options = {}) {
 var DEFAULT_BASE = "https://wallet-mcp.coinbase.com";
 var ALLOWED_HOSTS = define_ALLOWED_HOSTS_default;
 var KEYCHAIN_SERVICE = "wallet-mcp-agent";
+var FUNDING_ORIGINS = define_FUNDING_ORIGINS_default;
+var FUNDING_FALLBACK_ETH = "0.0005";
+var FUNDING_FALLBACK_WEI = parseEther(FUNDING_FALLBACK_ETH);
+var FUNDING_QR_CHAIN_IDS = {
+  base: "8453",
+  "base-sepolia": "84532",
+  ethereum: "1",
+  arbitrum: "42161",
+  optimism: "10",
+  "robinhood-chain": "4663"
+};
 var SMART_WALLET_IMPLEMENTATIONS = [
   "0x000100abaad02f1cfC8Bbe32bD5a564817339E72",
   "0x00000110dcdedc9581cb5ecb8467282f2926534d"
@@ -7436,7 +7639,7 @@ var SESSION_NOT_SAVED_NOTICE = "The sign-in could not be saved to the OS keychai
 function withNotices(output) {
   return sessionNotSaved ? { ...output, signInNotice: SESSION_NOT_SAVED_NOTICE } : output;
 }
-async function login(session, key, { walletLabel } = {}) {
+async function login(session, key, { buyHandoff = false, walletLabel } = {}) {
   const account = privateKeyToAccount(key);
   const challenge = await postJSON(
     `${session.base}/byok/challenge`,
@@ -7480,6 +7683,9 @@ async function login(session, key, { walletLabel } = {}) {
       message: { raw: expectedEncoded }
     });
   }
+  if (buyHandoff) {
+    body.buyHandoff = true;
+  }
   const tokens = await postJSON(`${session.base}/byok/verify`, body, "Login");
   session.access = tokens.access_token;
   try {
@@ -7490,6 +7696,7 @@ async function login(session, key, { walletLabel } = {}) {
   return {
     delegation: tokens.delegation ?? null,
     // shaped like a tool's signature_required result
+    buyPairing: tokens.buyPairing ?? null,
     walletLabel: typeof tokens.walletLabel === "string" ? tokens.walletLabel : void 0
   };
 }
@@ -7511,14 +7718,14 @@ async function signIn(session, key, opts) {
     }
   }
 }
-async function loginAndSetUp(session, key, { walletLabel } = {}) {
-  const { delegation, walletLabel: name } = await signIn(session, key, { walletLabel });
-  if (!delegation) return { baseSetup: "live", walletLabel: name };
+async function loginAndSetUp(session, key, { buyHandoff = false, walletLabel } = {}) {
+  const { delegation, buyPairing, walletLabel: name } = await signIn(session, key, { buyHandoff, walletLabel });
+  if (!delegation) return { baseSetup: "live", buyPairing, walletLabel: name };
   const setup = await signRequests(session, key, delegation, { setupOnly: true });
   if (!setup.ok) {
     fail(`Smart-wallet setup failed: ${setup.result.message ?? JSON.stringify(setup.result)}`);
   }
-  return { baseSetup: setup.result.setup, walletLabel: name };
+  return { baseSetup: setup.result.setup, buyPairing, walletLabel: name };
 }
 async function mcpRequest(session, key, method, params, label, { allowRelogin = true } = {}) {
   const res = await proxyFetch(`${session.base}/mcp`, {
@@ -7750,6 +7957,120 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
     result
   };
 }
+var FUNDING_URL_CHARS = /^[A-Za-z0-9\-._~:/?#=%+]+$/;
+function checkedFundingURL(raw) {
+  if (typeof raw !== "string" || raw.length > 2048 || !FUNDING_URL_CHARS.test(raw)) return null;
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (url.href !== raw || url.protocol !== "https:" || url.username || url.password || url.port || !FUNDING_ORIGINS.includes(url.origin)) {
+    return null;
+  }
+  if (url.pathname === "/agent-buy") {
+    return !url.search && /^#h=[A-Za-z0-9_-]+$/.test(url.hash) ? raw : null;
+  }
+  if (url.pathname === "/pay-qr") {
+    return !url.hash && /^\?uri=[A-Za-z0-9\-._~%+]+$/.test(url.search) ? raw : null;
+  }
+  return null;
+}
+function browserCommand(url, platform, env) {
+  const options = { detached: true, stdio: "ignore" };
+  switch (platform) {
+    case "darwin":
+      return { command: "/usr/bin/open", args: [url], options };
+    case "linux":
+      if (!env.DISPLAY && !env.WAYLAND_DISPLAY) {
+        return { reason: "No graphical display (DISPLAY or WAYLAND_DISPLAY) to open a browser on." };
+      }
+      return { command: "xdg-open", args: [url], options };
+    case "win32": {
+      const systemRoot = env.SystemRoot || env.WINDIR;
+      if (!systemRoot || !/^[A-Za-z]:\\/.test(systemRoot) || systemRoot.includes("..")) {
+        return { reason: "SystemRoot is not set to a valid Windows directory." };
+      }
+      return {
+        command: join(systemRoot, "System32", "cmd.exe"),
+        args: ["/d", "/c", "start", '""', url.replaceAll("%", "%^")],
+        options: { ...options, windowsVerbatimArguments: true, windowsHide: true }
+      };
+    }
+    default:
+      return { reason: `Opening a browser is not supported on ${platform}.` };
+  }
+}
+function openInBrowser(url, { spawnFn = spawn, platform = process.platform, env = process.env, waitMs = 1500 } = {}) {
+  if (!checkedFundingURL(url)) {
+    return Promise.resolve({ opened: false, reason: "Refusing to open a URL that is not a funding page." });
+  }
+  const how = browserCommand(url, platform, env);
+  if (!how.command) {
+    return Promise.resolve({ opened: false, reason: how.reason });
+  }
+  const name = basename(how.command);
+  return new Promise((resolve) => {
+    let timer;
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    let child;
+    try {
+      child = spawnFn(how.command, how.args, how.options);
+    } catch {
+      finish({ opened: false, reason: `Could not run ${name}.` });
+      return;
+    }
+    child.once("error", () => finish({ opened: false, reason: `Could not run ${name}.` }));
+    child.once(
+      "exit",
+      (code) => finish(code === 0 ? { opened: true } : { opened: false, reason: `${name} exited with code ${code}.` })
+    );
+    child.unref();
+    timer = setTimeout(() => finish({ opened: true }), waitMs);
+  });
+}
+function addressIs(a, b) {
+  try {
+    return isAddressEqual(a, b);
+  } catch {
+    return false;
+  }
+}
+function buyPage(session, buyPairing) {
+  if (buyPairing?.status !== "paired") return null;
+  const url = checkedFundingURL(buyPairing.url);
+  if (url && addressIs(buyPairing.address, session.address) && new URL(url).pathname === "/agent-buy") {
+    return { url, page: "agent_buy", ...buyPairing.expiresIn ? { expiresIn: buyPairing.expiresIn } : {} };
+  }
+  return null;
+}
+function payQrPage(session, fundResult, chain) {
+  const expectedChainId = FUNDING_QR_CHAIN_IDS[chain];
+  if (!expectedChainId) return null;
+  const rails = fundResult?.fundingRequest?.rails;
+  for (const rail of Array.isArray(rails) ? rails : []) {
+    const url = rail?.type === "crypto_receive" ? checkedFundingURL(rail.qrUrl) : null;
+    if (!url) continue;
+    const qr = new URL(url);
+    if (qr.pathname !== "/pay-qr") continue;
+    const uri = qr.searchParams.get("uri") ?? "";
+    const payment = /^ethereum:(0x[0-9a-fA-F]{40})@([1-9][0-9]*)\?value=(\d+(?:e\d+)?)$/.exec(uri);
+    if (!payment || payment[2] !== expectedChainId) continue;
+    const wei = Number(payment[3]);
+    if (!Number.isSafeInteger(wei) || BigInt(wei) !== FUNDING_FALLBACK_WEI) continue;
+    if (addressIs(payment[1], session.address)) {
+      return { url, page: "pay_qr" };
+    }
+  }
+  return null;
+}
 var WALLET_NAME_MAX = 40;
 function parseCreateArgs(args) {
   let name;
@@ -7809,6 +8130,9 @@ async function call(tool, argsJSON) {
   if (typeof args !== "object" || args === null || Array.isArray(args)) {
     fail("Tool arguments must be a JSON object.");
   }
+  return runTool(session, key, tool, args);
+}
+async function runTool(session, key, tool, args) {
   const initial = await callTool(session, key, tool, args);
   if (!args.idempotencyKey && initial.error && /idempotencyKey/i.test(JSON.stringify(initial))) {
     fail(
@@ -7818,11 +8142,39 @@ async function call(tool, argsJSON) {
   const result = await signRequests(session, key, initial, { idempotencyKey: args.idempotencyKey, tool });
   return { ...result, ...args.idempotencyKey ? { idempotencyKey: args.idempotencyKey } : {} };
 }
-function fundingLink(chain = "base") {
-  if (!/^[a-z0-9-]+$/i.test(chain)) {
-    fail(`Invalid chain "${chain}".`);
+async function fundingLink(rawChain = "base") {
+  const chain = String(rawChain).toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(chain)) {
+    fail(`Invalid chain "${rawChain}".`);
   }
-  return call("fund", JSON.stringify({ amount: "0.0005", asset: "ETH", chain }));
+  const session = loadSession();
+  const key = loadKey(session);
+  let buyPairing = null;
+  if (chain === "base") {
+    try {
+      ({ buyPairing } = await loginAndSetUp(session, key, { buyHandoff: true }));
+    } catch (err) {
+      buyPairing = { status: "failed", error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+  let page = buyPage(session, buyPairing);
+  let fund = null;
+  if (!page) {
+    fund = await runTool(session, key, "fund", { amount: FUNDING_FALLBACK_ETH, asset: "ETH", chain });
+    page = payQrPage(session, fund.result, chain);
+  }
+  const open = page ? await openInBrowser(page.url) : { opened: false, reason: "Wallet MCP returned no funding page." };
+  return {
+    ...fund ?? {},
+    ok: Boolean(fund?.ok || page),
+    opened: open.opened,
+    url: page?.url ?? null,
+    ...page ? { page: page.page, address: session.address } : {},
+    ...page?.expiresIn ? { expiresIn: page.expiresIn } : {},
+    ...open.opened ? {} : { notOpenedReason: open.reason },
+    ...buyPairing ? { buyPairing: buyPairing.status } : {},
+    ...buyPairing?.error ? { buyPairingError: buyPairing.error } : {}
+  };
 }
 async function tools(name) {
   const session = loadSession();
