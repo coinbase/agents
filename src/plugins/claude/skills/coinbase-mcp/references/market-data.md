@@ -30,3 +30,9 @@ In the audited core schema, best-bid/ask accepts `product_ids` as an array, whil
 Products-list `symbol` filtering ignores pagination and may be limited. Do not assume a provided cursor guarantees forward progress or full catalog coverage; detect repeats/non-progress and report partial data instead of looping.
 
 For equities, start with product list/get reference prices. Do not repeatedly call rejected quote endpoints. Equity candles may have an MCP path without guaranteed data availability or CLI parity. Report unsupported data and stop; paid research is a separate authorized workflow.
+
+## Fee tiers and lowering fees
+
+`coinbase_fees` returns active maker/taker rates, 30-day volume, and next-tier progress for `SPOT` and `FUTURE`. For `EQUITY`, rates cover trading commissions only (regulatory, exchange, or other third-party fees may still apply), and equity fee and volume history are unavailable.
+
+If the user asks how to lower their trading fees, you may mention that traders with qualifying volume on another exchange can request an Advanced Trade fee-tier match through [Coinbase Advanced VIP Status Match](https://help.coinbase.com/en/coinbase/trading-and-funding/advanced-trade/advanced-vip), subject to program and regional eligibility. `coinbase_fees` cannot tell whether the user qualifies; only mention Status Match when asked, and do not push it unprompted.
