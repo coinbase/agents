@@ -1,6 +1,6 @@
 ---
 name: wallet-mcp
-version: 0.4.11
+version: 0.4.14
 description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Wallet MCP server is not connected."
 ---
 
@@ -140,6 +140,8 @@ What works where (approval mode, EVM):
 | Capability | Chains |
 |---|---|
 | `get_portfolio`, `get_transaction_history`, `search_tokens`, `chain_rpc_request` | All EVM chains above, plus `solana` |
+| `get_token`, `get_price_history` | All EVM chains above |
+| `get_open_orders` | Optional EVM `chain` filter; all networks (including `solana` when present) when omitted |
 | `send`, `send_calls` | All EVM chains above |
 | `swap` | EVM **mainnets** only (no testnets) |
 | `fund` | Chains enabled for funding (USDC on Base by default), plus Solana Pay top-ups when enabled |
@@ -164,8 +166,11 @@ Grouped by capability, one line each. The live description has the parameters an
 **Wallet and reads**
 - `get_wallets`: the Base Account (EVM, plus `solana` when present) and agent wallets with delegation status, spend policy and `inSession`. Only `inSession: true` wallets can transact. Headless: only the bound agent wallet. Local Agent Wallet: only `localAgentWallet` (its EVM address and supported chains; `agentWallets` is empty).
 - `get_portfolio`: total value and per-asset balances, filterable by `query` and `chain`, with optional P&L. `verifiedOnChain: true` entries were read from the chain. Other balances come from an indexer that can lag, so confirm a missing token with `chain_rpc_request`.
-- `get_transaction_history`: history for **one** `chain` per call (required). Paginate with `cursor` while `hasMore`.
+- `get_transaction_history`: history for **one** `chain` per call (required), optionally filtered by `asset` symbol or exact `assetAddress`. Each transfer includes `assetAddress` and `direction` (`in`, `out` or `self`). Paginate with `cursor` while `hasMore`.
 - `search_tokens`: find a token's address/mint and decimals on one chain (default `base`), spam-filtered and capped at 100 results.
+- `get_token`: market data for one EVM token by contract address (`chain`, `token`): USD price, market cap, 24h volume, supply and 24h trading activity. Use `search_tokens` to find a contract address by name.
+- `get_price_history`: oldest-first USD OHLCV candles and `percentChange` for one EVM token (`chain`, contract address or `native`, `resolution` `1m`–`1w`, default `1h`).
+- `get_open_orders`: the user's open and pending spot limit orders (newest first, paginated with `limit`/`offset`). Optionally filter by EVM `chain`; omits perps orders.
 - `chain_rpc_request`: read-only JSON-RPC (`eth_*` on EVM, read methods on Solana). Write methods are rejected.
 - `get_social_leaderboard`: Coinbase Wallet trading leaderboards (`COINS`, `PERPS`, `PREDICTIONS`) plus the user's own standing. Rows are other traders' public records, **not advice to copy**.
 
@@ -195,10 +200,10 @@ Grouped by capability, one line each. The live description has the parameters an
 - `web_request`: HTTP GET/POST to an allowlisted partner API (HTTPS only; `Authorization`, `Cookie`, `Host` and `X-Forwarded-*` headers are not allowed), for example to fetch calldata for `send_calls` or `sign`.
 
 **Perps: Hyperliquid** (may be unavailable; enabled per user; writes need a headless or Local Agent Wallet session; region-restricted, see [Region restrictions](#region-restrictions-perps-and-prediction-markets))
-- Reads: `perps_list_markets`, `perps_get_positions`, `perps_get_account_summary`.
+- Reads: `perps_list_markets`, `perps_get_positions`, `perps_get_account_summary`, `perps_get_open_orders` (resting limit, stop and take-profit orders across all perp dexes for the user's account), `perps_get_trader_activity` (any trader's public positions and recent fills by `0x` address; subject to third-party read rate limits; **not advice**), `perps_get_leaderboard` (Hyperliquid PnL leaderboard snapshot; **not recommendations**).
 - Writes: `perps_place_order`, `perps_modify_order`, `perps_cancel`, `perps_update_leverage`, `perps_update_isolated_margin`, `perps_enable_unified_account`, `perps_deposit` (USDC from the agent wallet on Base, minimum 5), `perps_withdraw` (to the agent wallet on Arbitrum, minimum 5, $1 Hyperliquid fee).
 - Every perps write needs an `idempotencyKey` in headless sessions: a new UUID per intended action, reused only to retry that same action. A retry within 24 hours returns the original outcome (`replayed: true`) and never submits twice; after that the key expires, and the same key would submit a new action. Local Agent Wallet sessions ignore the key: every call prepares a new action.
-- **If the outcome is unknown, don't simply retry with a new key.** Positions and the account summary show neither resting orders nor cancels, so they can't prove an order or cancel didn't execute. If the result says the first attempt is still submitting, wait a few seconds and retry with the same key: that returns its real outcome. Otherwise follow the result's advice for that tool: for an order, cancel its listed `cloid`s with `perps_cancel` and check `perps_get_positions` for a fill before placing it again; a cancel, a leverage change or enabling unified account is safe to send again; for a withdrawal or an isolated-margin change, check `perps_get_account_summary` or `perps_get_positions` first, because sending it again moves funds twice.
+- **If the outcome is unknown, don't simply retry with a new key.** If the result says the first attempt is still submitting, wait a few seconds and retry with the same key: that returns its real outcome. Otherwise follow the result's advice for that tool: for an order, check `perps_get_open_orders` for resting orders (and cancel its listed `cloid`s with `perps_cancel`) and check `perps_get_positions` for a fill before placing it again; a cancel, a leverage change or enabling unified account is safe to send again; for a withdrawal or an isolated-margin change, check `perps_get_account_summary` or `perps_get_positions` first, because sending it again moves funds twice.
 
 **Prediction markets: Polymarket** (may be unavailable; enabled per user; writes and `predictions_get_positions` need a headless session; region-restricted, see [Region restrictions](#region-restrictions-perps-and-prediction-markets))
 - Reads: `predictions_list_markets`, `predictions_get_market`, `predictions_get_positions`.
@@ -250,7 +255,7 @@ If a write or payment can't be covered, the tool may return `escalation_required
 
 ### Perps (Hyperliquid)
 
-- **Writes need a headless or Local Agent Wallet session.** Headless writes are signed by the session's agent wallet, never the Base Account, so positions belong to the agent wallet's Hyperliquid account. In a Local Agent Wallet session your key signs for the session's own address. The three reads work in any session that lists them, for the user's own wallets.
+- **Writes need a headless or Local Agent Wallet session.** Headless writes are signed by the session's agent wallet, never the Base Account, so positions belong to the agent wallet's Hyperliquid account. In a Local Agent Wallet session your key signs for the session's own address. The perps reads work in any session that lists them: `perps_get_positions`, `perps_get_account_summary` and `perps_get_open_orders` read the user's own wallets, while `perps_list_markets`, `perps_get_trader_activity` and `perps_get_leaderboard` read public Hyperliquid data.
 - Use `perps_list_markets` → `hyperliquidMetadata.universeIndex` as the asset index. Non-reduce-only order legs need at least $10 notional.
 - **Region rule:** actions that can increase exposure (non-reduce-only orders and modifies, leverage, isolated margin, unified account, deposits) are region-restricted. Cancels, reduce-only orders, withdrawals and reads work from any region. See [Region restrictions](#region-restrictions-perps-and-prediction-markets).
 - The first order may approve Coinbase's builder fee and resubmit once (`builderFeeApproved: true`).
@@ -324,7 +329,7 @@ Local Agent Wallet `send`, `send_calls` and `swap` require an `idempotencyKey`. 
 
 If the address isn't yet a smart account on that chain, the first request is `kind: eip7702_delegation`. Submitting it waits for setup and then returns the original operation's `signature_required`.
 
-Local Agent Wallet perps writes take no `idempotencyKey`: each call prepares a new action (`kind: eip712`), and `submit_signature` submits each signed request once. If a `submit_signature` result is lost, a retry of it reports the request as not found, and calling the perps tool again prepares a second action. Before you do, check `perps_get_positions` and `perps_get_account_summary` and follow the unknown-outcome rules under Perps: cancel an order's `cloid`s first if you set them; a cancel is safe to repeat.
+Local Agent Wallet perps writes take no `idempotencyKey`: each call prepares a new action (`kind: eip712`), and `submit_signature` submits each signed request once. If a `submit_signature` result is lost, a retry of it reports the request as not found, and calling the perps tool again prepares a second action. Before you do, check `perps_get_open_orders`, `perps_get_positions` and `perps_get_account_summary` and follow the unknown-outcome rules under Perps: cancel an order's `cloid`s first if you set them; a cancel is safe to repeat.
 
 ### Third-party wallet reads
 
