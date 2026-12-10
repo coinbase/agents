@@ -7730,37 +7730,82 @@ async function signIn(session, key, opts) {
     }
   }
 }
+var SETUP_STATUS_DELAYS_MS = [2e3, 3e3];
+var SETUP_FAILED_STATUSES = /* @__PURE__ */ new Set(["rejected", "reverted"]);
+async function setupStatusAfterTransient(session, key, requestId) {
+  if (!requestId) return "pending";
+  for (const delay of SETUP_STATUS_DELAYS_MS) {
+    await sleep(delay);
+    let status;
+    try {
+      status = await callTool(session, key, "get_request_status", { requestId }, { allowRelogin: false });
+    } catch (err) {
+      if (err?.retryable) continue;
+      return "pending";
+    }
+    if (SETUP_FAILED_STATUSES.has(status?.status)) {
+      fail(`Smart-wallet setup failed: ${status.message ?? JSON.stringify(status)}`, { requestId });
+    }
+    if (status?.status === "accepted") return "pending";
+  }
+  return "pending";
+}
 async function loginAndSetUp(session, key, { buyHandoff = false, walletLabel } = {}) {
   const { delegation, buyPairing, walletLabel: name } = await signIn(session, key, { buyHandoff, walletLabel });
   if (!delegation) return { baseSetup: "live", buyPairing, walletLabel: name };
-  const setup = await signRequests(session, key, delegation, { setupOnly: true });
+  let setup;
+  try {
+    setup = await signRequests(session, key, delegation, { setupOnly: true });
+  } catch (err) {
+    if (!err?.retryable) throw err;
+    const baseSetup = await setupStatusAfterTransient(session, key, err.details?.requestId ?? delegation.requestId);
+    return { baseSetup, buyPairing, walletLabel: name };
+  }
   if (!setup.ok) {
+    if (setup.result.status === "unknown") {
+      const baseSetup = await setupStatusAfterTransient(session, key, setup.result.requestId ?? delegation.requestId);
+      return { baseSetup, buyPairing, walletLabel: name };
+    }
     fail(`Smart-wallet setup failed: ${setup.result.message ?? JSON.stringify(setup.result)}`);
   }
   return { baseSetup: setup.result.setup, buyPairing, walletLabel: name };
 }
 async function mcpRequest(session, key, method, params, label, { allowRelogin = true } = {}) {
-  const res = await proxyFetch(serverURL(session, "/mcp"), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json, text/event-stream",
-      Authorization: `Bearer ${session.access}`
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method,
-      params
-    })
-  });
+  const url = serverURL(session, "/mcp");
+  let res;
+  try {
+    res = await proxyFetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${session.access}`
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method,
+        params
+      })
+    });
+  } catch (err) {
+    if (err instanceof Fail) throw err;
+    throw retryableFail(`${label} failed: could not reach ${new URL(url).origin} (${err.message}).`);
+  }
   if (res.status === 401 && allowRelogin) {
     await loginAndSetUp(session, key);
     return mcpRequest(session, key, method, params, label, { allowRelogin: false });
   }
-  let text = await res.text();
+  let text;
+  try {
+    text = await res.text();
+  } catch (err) {
+    throw retryableFail(`${label} failed: the connection dropped (${err.message}).`);
+  }
   if (!res.ok) {
-    fail(`${label} failed (HTTP ${res.status}): ${text.slice(0, 200)}`);
+    const message = `${label} failed (HTTP ${res.status}): ${text.slice(0, 200)}`;
+    if (RETRYABLE_STATUSES.has(res.status)) throw retryableFail(message);
+    fail(message);
   }
   if (res.headers.get("content-type")?.includes("text/event-stream")) {
     const dataLine = text.split("\n").findLast((line) => line.startsWith("data:"));
@@ -7959,7 +8004,9 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
       );
     } catch (err) {
       const msg = err instanceof Fail ? err.message : `Unexpected error: ${err.message}`;
-      fail(msg, { requestId, ...idempotencyKey ? { idempotencyKey } : {} });
+      const wrapped = new Fail(msg, { requestId, ...idempotencyKey ? { idempotencyKey } : {} });
+      wrapped.retryable = Boolean(err?.retryable);
+      throw wrapped;
     }
   }
   return {
