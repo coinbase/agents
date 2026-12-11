@@ -1,6 +1,7 @@
 import hashlib
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -193,6 +194,8 @@ class DistributionTests(unittest.TestCase):
 
     def test_chatgpt_package_omits_cli_and_x402(self):
         builder.validate_chatgpt(self.chatgpt, self.version)
+        mcp = (self.chatgpt / "skills/coinbase-mcp/SKILL.md").read_text()
+        self.assertIn("- [Trading](references/trading.md):", mcp)
         skills = self.chatgpt / "skills"
         self.assertEqual(
             {path.name for path in skills.iterdir()}, {"coinbase", "coinbase-mcp"}
@@ -206,15 +209,13 @@ class DistributionTests(unittest.TestCase):
                     self.assertNotIn("coinbase-cli/", text)
                     self.assertNotIn("omit: chatgpt", text)
 
-    def test_all_distributions_preserve_flat_skill_layout(self):
+    def test_portable_and_codex_preserve_flat_skill_layout(self):
         portable = self.root / "portable"
-        claude = self.root / "claude"
         codex = self.root / "codex"
         builder.build_portable(portable)
-        builder.build_claude(claude)
         builder.build_codex(codex, portable)
         expected = self.expected_packaged_skills()
-        for package in (portable, claude, codex / "plugins/coinbase"):
+        for package in (portable, codex / "plugins/coinbase"):
             with self.subTest(package=package):
                 builder.validate_skills(package)
                 builder.validate_links(package)
@@ -238,6 +239,9 @@ class DistributionTests(unittest.TestCase):
                     )
                     self.assertIn(f"](../{product}/SKILL.md)", router)
                 self.assertTrue(all(path.suffix == ".md" for path in actual))
+                mcp = (package / "skills/coinbase-mcp/SKILL.md").read_text()
+                self.assertIn("- [Trading](references/trading.md):", mcp)
+                self.assertIn("- [x402 research](references/x402.md):", mcp)
 
     def test_chatgpt_icon_preserves_artwork_at_larger_dimensions(self):
         source = ET.parse(ROOT / "assets/coinbase.svg").getroot()
@@ -302,6 +306,63 @@ class DistributionTests(unittest.TestCase):
             "coinbase-cli", (plugin / "skills/coinbase/SKILL.md").read_text()
         )
         self.assertEqual([p for p in plugin.rglob("*") if p.is_symlink()], [])
+
+    def test_both_claude_packages_document_only_the_read_only_mcp_tools(self):
+        claude = self.root / "claude"
+        builder.build_claude(claude)
+        for plugin, includes_cli in (
+            (claude, True),
+            (builder.CLAUDE_PLUGIN_ROOT, False),
+        ):
+            with self.subTest(plugin=plugin):
+                builder.validate_links(plugin)
+                manifest = builder.load_json(plugin / ".claude-plugin/plugin.json")
+                self.assertIn("Read-only Coinbase MCP", manifest["description"])
+                self.assertIn(
+                    "cannot preview or place orders", (plugin / "README.md").read_text()
+                )
+                skills = plugin / "skills"
+                router = (skills / "coinbase/SKILL.md").read_text()
+                self.assertEqual(
+                    (skills / "coinbase-cli/SKILL.md").is_file(), includes_cli
+                )
+                self.assertEqual("../coinbase-cli/SKILL.md" in router, includes_cli)
+                for document in plugin.rglob("*.md"):
+                    self.assertNotRegex(document.read_text(), r"(?i)wallet[- ]mcp")
+                mcp = skills / "coinbase-mcp"
+                self.assertEqual(list(mcp.rglob("*.md")), [mcp / "SKILL.md"])
+                text = (mcp / "SKILL.md").read_text()
+                self.assertIn("Claude’s Coinbase MCP connection is read-only", text)
+                self.assertIn("cannot preview", text)
+                self.assertIn("query each authorized Spot portfolio separately", text)
+                self.assertIn("never add it to Spot totals", text)
+                self.assertIn(
+                    "Single-order lookup requires access to the main account", text
+                )
+                self.assertIn(
+                    "omit `portfolio_id`, `product_id`, and `isolated` on that lookup",
+                    text,
+                )
+                self.assertEqual(
+                    set(re.findall(r"\bcoinbase_\w+\b", text)),
+                    {
+                        "coinbase_agent_controls_get",
+                        "coinbase_balance",
+                        "coinbase_fees",
+                        "coinbase_orders_fills",
+                        "coinbase_orders_get",
+                        "coinbase_orders_list",
+                        "coinbase_portfolios_get",
+                        "coinbase_portfolios_list",
+                        "coinbase_products_best_bid_ask",
+                        "coinbase_products_book",
+                        "coinbase_products_candles",
+                        "coinbase_products_get",
+                        "coinbase_products_list",
+                        "coinbase_products_ticker",
+                        "coinbase_subaccounts_list",
+                    },
+                )
 
     def test_validate_claude_rejects_missing_files_and_symlinks(self):
         cases = [
