@@ -327,6 +327,8 @@ class DistributionTests(unittest.TestCase):
                     (skills / "coinbase-cli/SKILL.md").is_file(), includes_cli
                 )
                 self.assertEqual("../coinbase-cli/SKILL.md" in router, includes_cli)
+                for document in plugin.rglob("*.md"):
+                    self.assertNotRegex(document.read_text(), r"(?i)wallet[- ]mcp")
                 mcp = skills / "coinbase-mcp"
                 self.assertEqual(list(mcp.rglob("*.md")), [mcp / "SKILL.md"])
                 text = (mcp / "SKILL.md").read_text()
@@ -334,6 +336,9 @@ class DistributionTests(unittest.TestCase):
                 self.assertIn("cannot preview", text)
                 self.assertIn("query each authorized Spot portfolio separately", text)
                 self.assertIn("never add it to Spot totals", text)
+                self.assertIn(
+                    "Single-order lookup requires access to the main account", text
+                )
                 self.assertIn(
                     "omit `portfolio_id`, `product_id`, and `isolated` on that lookup",
                     text,

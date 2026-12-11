@@ -33,7 +33,7 @@ The portable, Claude Code, and Codex distributions include three skills: the sha
 
 ### Claude directory submission
 
-The directory-ready Claude plugin lives at `src/plugins/claude/`, with `.claude-plugin/plugin.json`, `LICENSE`, and synced copies of `coinbase` (without the CLI router row) and `coinbase-mcp`. Both Claude packages document only read-only Coinbase MCP workflows for `/mcp/claude`; they omit the core MCP capability references. The Claude Code archive still includes the separate CLI skill. Canonical skills remain in `skills/`.
+The directory-ready Claude plugin lives at `src/plugins/claude/`, with `.claude-plugin/plugin.json`, `LICENSE`, and synced copies of `coinbase` (without the CLI or Wallet MCP router rows) and `coinbase-mcp`. Both Claude packages document only read-only Coinbase MCP workflows for `/mcp/claude`; they omit the core MCP capability references and do not route to Wallet MCP. The Claude Code archive still includes the separate CLI skill. Canonical skills remain in `skills/`.
 
 After editing `skills/coinbase/` or `skills/coinbase-mcp/`, run `make sync-claude-plugin` to refresh the copies under `src/plugins/claude/`. CI runs `make check-claude-plugin` to fail on drift. In the [Anthropic submission portal](https://claude.com/docs/plugins/submit), select `coinbase/agents`, branch `main`, and set **Plugin path** to `src/plugins/claude`.
 

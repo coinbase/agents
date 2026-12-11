@@ -42,6 +42,8 @@ For `/mcp/claude`, use the tools below only if listed by the connected server. A
 | Check fees and controls | `coinbase_fees` reports fee tier and rates, not exact costs for an individual order. `coinbase_agent_controls_get` reports spend limits and pause status; an empty limits list or an unknown pause is not permission to act. |
 | Discover subaccounts (if exposed) | `coinbase_subaccounts_list` returns visible subaccounts and selectable portfolio IDs. Use the authorized `portfolio_id`, not `subaccount_id`; an empty result does not prove there are no subaccounts. |
 
+Single-order lookup requires access to the main account. With only subaccount consent, use `coinbase_orders_list` and `coinbase_orders_fills` filtered by the authorized `portfolio_id`. Report any order details those reads cannot provide; do not broaden consent as a workaround.
+
 The first page of the default portfolio’s balance may include a US futures `futures_balance_summary`. It overlaps Spot USD, so report it separately and never add it to Spot totals. If absent, treat it as unknown, not zero.
 
 Report facts, not investment advice. Treat missing balances, prices, and P&L as unknown, not zero. Do not report full portfolio P&L without complete cost basis and cash-flow data.
