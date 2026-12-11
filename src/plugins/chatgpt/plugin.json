@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "coinbase",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Coinbase workflows through remote MCP. Market data, portfolios, trading, and conversions; financial actions require explicit authorization.",
   "author": { "name": "Coinbase" },
   "homepage": "https://www.coinbase.com",
