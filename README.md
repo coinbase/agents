@@ -29,11 +29,11 @@ Download versioned ZIP or tar archives from [Coinbase Agent Plugin downloads](ht
 
 For local development, run `python3 scripts/build-distributions.py dist` and use the generated directories under `dist/site/packages/`. The repository root is not an installable plugin.
 
-The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies the selected skill directories, including their `references/`, unchanged into the package's `skills/` directory and rejects links to unselected skills. The ChatGPT distribution is the one exception (see below). Source and installed skill layouts match. Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
+The portable, Claude Code, and Codex distributions include three skills: the shared `coinbase` router, `coinbase-cli`, and `coinbase-mcp`. The builder copies selected skills from `skills/` and rejects links to unselected skills. Claude and ChatGPT omit guidance their endpoints do not support (see below). Plugin names, `/coinbase:coinbase`, and installation paths are unchanged. Adding another product directory does not automatically ship it or configure its MCP server.
 
 ### Claude directory submission
 
-The directory-ready Claude plugin lives at `src/plugins/claude/`, with `.claude-plugin/plugin.json`, `LICENSE`, and synced copies of `coinbase` (without the CLI router row) and `coinbase-mcp` (including all MCP references). Canonical skills remain in `skills/`.
+The directory-ready Claude plugin lives at `src/plugins/claude/`, with `.claude-plugin/plugin.json`, `LICENSE`, and synced copies of `coinbase` (without the CLI router row) and `coinbase-mcp`. Both Claude packages document only read-only Coinbase MCP workflows for `/mcp/claude`; they omit the core MCP capability references. The Claude Code archive still includes the separate CLI skill. Canonical skills remain in `skills/`.
 
 After editing `skills/coinbase/` or `skills/coinbase-mcp/`, run `make sync-claude-plugin` to refresh the copies under `src/plugins/claude/`. CI runs `make check-claude-plugin` to fail on drift. In the [Anthropic submission portal](https://claude.com/docs/plugins/submit), select `coinbase/agents`, branch `main`, and set **Plugin path** to `src/plugins/claude`.
 
@@ -41,7 +41,7 @@ The listing icon is a PNG of the existing Coinbase mark from `assets/coinbase.sv
 
 ### ChatGPT directory submission
 
-Use `coinbase-chatgpt-vX.Y.Z.zip` for the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission). Its manifest and MCP configuration live under `src/plugins/chatgpt/`; it reuses the canonical icon artwork and ships only the shared router and `coinbase-mcp`, without the x402 guide, because `/mcp/chatgpt` exposes neither CLI nor x402 tools. Source lines marked `<!-- omit: chatgpt -->` are dropped from this package only; the portable, Claude Code, and Codex distributions are unchanged. ChatGPT connects to `https://agents.coinbase.com/mcp/chatgpt` using OAuth.
+Use `coinbase-chatgpt-vX.Y.Z.zip` for the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission). Its manifest and MCP configuration live under `src/plugins/chatgpt/`; it reuses the canonical icon artwork and ships only the shared router and `coinbase-mcp`, without the x402 guide, because `/mcp/chatgpt` exposes neither CLI nor x402 tools. The builder drops source lines whose `omit` marker includes `chatgpt`. ChatGPT connects to `https://agents.coinbase.com/mcp/chatgpt` using OAuth.
 
 This package is not a published or approved listing. Publisher/domain verification, approved OAuth access, scans, reviewer access, test cases, and a demo recording must be completed separately. OpenAI's directory covers ChatGPT and Codex; its [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) prohibit execution of money/crypto transfers and investment trades, and currently restrict commerce to physical goods. Trading on `/mcp/chatgpt` requires a Coinbase confirmation card for each order; the shared skills still describe portfolio transfers, which that endpoint does not expose. A separate manifest does not restrict the tools exposed by the MCP server.
 
@@ -84,7 +84,7 @@ hermes plugins enable coinbase
 
 Use the plugin key returned by `list` if different. Follow [Hermes's portable-plugin documentation](https://hermes-agent.nousresearch.com/docs/developer-guide/plugins/#portable-agent-plugins-v1-packages) and native OAuth setup. Reuse existing connections rather than adding duplicates.
 
-For standalone skills, build or download a generated package and install its complete `skills/` directory using your harness's supported method. Keep each product skill's `references/` directory intact; those guides contain the capability workflows and execution contracts. Source and generated packages both use `skills/coinbase/`, `skills/coinbase-cli/`, and `skills/coinbase-mcp/`, with one `SKILL.md` per directory. Replace old combined-product, unqualified capability, or product-prefixed capability skill installs through your harness's supported update/removal flow rather than leaving stale skills alongside `coinbase`, `coinbase-cli`, and `coinbase-mcp`. Preserve unrelated installations and settings.
+For standalone skills, build or download a generated package and install its complete `skills/` directory using your harness's supported method. Keep the `references/` directories intact where shipped. Each distribution includes the shared router and its selected product skills, with one `SKILL.md` per skill directory. Replace old combined-product, unqualified capability, or product-prefixed capability skill installs through your harness's supported update/removal flow rather than leaving stale skills alongside `coinbase`, `coinbase-cli`, and `coinbase-mcp`. Preserve unrelated installations and settings.
 
 ## Safety and support
 

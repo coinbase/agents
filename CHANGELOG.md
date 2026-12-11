@@ -3,6 +3,7 @@
 ## 0.0.3 — Unreleased
 
 - Bump the ChatGPT plugin to 0.0.3 and keep the portable, Claude, and Codex distributions on the same version.
+- Align both Claude packages' Coinbase MCP skills with the read-only `/mcp/claude` tool list. Other MCP endpoints and the separate CLI skill are unchanged.
 
 ## 0.0.2 — Unreleased
 

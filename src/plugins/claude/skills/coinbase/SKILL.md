@@ -15,7 +15,7 @@ Choose the Coinbase product that matches the user's request and approved environ
 | Wallet MCP | Self-custodial onchain wallets (Base Account or Local Agent Wallet) for balances, sends, swaps, funding, and onchain apps | [wallet-mcp](https://github.com/coinbase/agents/tree/main/skills/wallet-mcp) (`npx skills add coinbase/agents --skill wallet-mcp`) |
 
 1. Honor the user's named product and intended funds. Otherwise choose an already approved and configured product that supports the task and intended scope. If none is configured, explain the options and ask before setup. If more than one product could fit and the choice or funds are ambiguous, ask before acting.
-2. Load the selected product's skill for setup, authentication, capability routing, safety, and disconnecting. Read its applicable capability references before planning or executing; those guides contain the workflow-specific safeguards and execution instructions.
+2. Load the selected product's skill for setup, authentication, capability routing, safety, and disconnecting. Follow its workflow-specific safeguards, including any applicable capability references it links.
 3. If the required capability or approved connection is unavailable, explain the limitation and ask before changing products or credentials. Do not install another product's runtime, infer its permissions, or treat a denial as permission to use broader credentials.
 
 ## Shared safeguards

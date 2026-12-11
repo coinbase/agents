@@ -23,6 +23,15 @@ COINBASE_SKILL_PRODUCTS = ("coinbase-cli", "coinbase-mcp")
 CHATGPT_SKILL_PRODUCTS = ("coinbase-mcp",)
 CLAUDE_SUBMISSION_SKILL_PRODUCTS = ("coinbase-mcp",)
 CHATGPT_OMITTED_SKILL_FILES = ("coinbase-mcp/references/x402.md",)
+CLAUDE_OMITTED_SKILL_FILES = (
+    "coinbase-mcp/references/convert.md",
+    "coinbase-mcp/references/equities.md",
+    "coinbase-mcp/references/futures.md",
+    "coinbase-mcp/references/market-data.md",
+    "coinbase-mcp/references/portfolios.md",
+    "coinbase-mcp/references/trading.md",
+    "coinbase-mcp/references/x402.md",
+)
 OMIT_MARKER = re.compile(r"<!--\s*omit:\s*([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)\s*-->")
 EXPECTED_MCP_URL = "https://agents.coinbase.com/mcp"
 EXPECTED_CLAUDE_MCP_URL = "https://agents.coinbase.com/mcp/claude"
@@ -232,8 +241,12 @@ def build_claude(target: Path) -> None:
         manifest_dir / "marketplace.json",
     )
     copy_file(CLAUDE_PLUGIN_ROOT / ".claude-plugin/icon.png", manifest_dir / "icon.png")
-    copy_skills(target / "skills")
-    copy_common(target)
+    copy_skills(
+        target / "skills",
+        distribution="claude",
+        omitted_files=CLAUDE_OMITTED_SKILL_FILES,
+    )
+    copy_common(target, "claude")
 
 
 def sync_claude_plugin(plugin_root: Path = CLAUDE_PLUGIN_ROOT) -> None:
@@ -252,6 +265,7 @@ def sync_claude_plugin(plugin_root: Path = CLAUDE_PLUGIN_ROOT) -> None:
             staged / "skills",
             CLAUDE_SUBMISSION_SKILL_PRODUCTS,
             distribution="claude-submission",
+            omitted_files=CLAUDE_OMITTED_SKILL_FILES,
         )
         skills_target = plugin_root / "skills"
         if skills_target.is_symlink():
