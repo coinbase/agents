@@ -18,7 +18,7 @@ The shared router stays at `skills/coinbase/`. Each product has one skill at `sk
 
 ## Plugin distributions
 
-This repository is the canonical source for four generated distributions:
+This repository is the canonical source for four generated distributions that share one release version:
 
 - `coinbase-agent-plugin-vX.Y.Z`: portable [Agent Plugins v1.0.0](https://agent-plugins.org/) package for Cursor, Hermes, and other compatible clients.
 - `coinbase-claude-vX.Y.Z`: Claude Code native package.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.3 — Unreleased
+
+- Bump the ChatGPT plugin to 0.0.3 and keep the portable, Claude, and Codex distributions on the same version.
+
 ## 0.0.2 — Unreleased
 
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `e7c9c0e2e8a8` (version 0.4.14 to 0.4.15).
