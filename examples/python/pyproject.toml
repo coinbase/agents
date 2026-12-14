@@ -1,0 +1,30 @@
+[project]
+name = "coinbase-agents-python-examples"
+version = "0.1.0"
+description = "Minimal runnable Python starter packs for connecting AI agents to Coinbase MCP."
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.9.0",
+]
+
+[project.optional-dependencies]
+openai = [
+    "openai-agents>=0.0.15",
+]
+anthropic = [
+    "claude-agent-sdk>=0.1.0",
+]
+langgraph = [
+    "langchain>=0.3.0",
+    "langchain-mcp-adapters>=0.1.0",
+    "langchain-openai>=0.3.0",
+    "langgraph>=0.4.0",
+]
+all = [
+    "claude-agent-sdk>=0.1.0",
+    "langchain>=0.3.0",
+    "langchain-mcp-adapters>=0.1.0",
+    "langchain-openai>=0.3.0",
+    "langgraph>=0.4.0",
+    "openai-agents>=0.0.15",
+]
