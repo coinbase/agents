@@ -2,6 +2,7 @@
 
 ## 0.0.3 — Unreleased
 
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `d069b9ec40ff` (version 0.4.23 to 0.4.24).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `b012f7b9b184` (version 0.4.22 to 0.4.23).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `771c71b68e7c` (version 0.4.15 to 0.4.22).
 - Bump the ChatGPT plugin to 0.0.3 and keep the portable, Claude, and Codex distributions on the same version.
