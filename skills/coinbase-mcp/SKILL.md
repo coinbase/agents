@@ -29,6 +29,10 @@ Claude’s Coinbase MCP connection is read-only. For this endpoint, follow [the 
 
 Client registration, Coinbase client approval, user consent, OAuth scopes, and product/account eligibility are separate checks. If authorization fails, stop and request [client support](https://discord.com/invite/cdp). Never impersonate another client, implement replacement OAuth, or bypass the harness with raw authenticated HTTP. An alternative CLI setup requires the user's separate choice and is not a way to bypass a denied permission.
 
+### Refresh stale tool metadata
+
+If tool names, descriptions, or inputs appear outdated, use the harness's tool refresh option if available. Re-run discovery through the harness (`tools/list`, following pagination) and use the returned schemas instead of cached ones. If refresh is unavailable or ineffective, ask the user to disconnect and reconnect the same connector with the harness's supported flow. A fresh MCP connection can fetch server instructions during `initialize` and discover tools again. A client that uses a published tool snapshot may need a connector update instead. Refreshing metadata does not grant access; never use a tool that is still absent.
+
 ## Claude read-only workflows
 
 For `/mcp/claude`, use the tools below only if listed by the connected server. Availability and authorization can vary by account. Read the discovered schema for inputs and limits.
