@@ -2,6 +2,8 @@
 
 First follow [Coinbase MCP setup and safety](../SKILL.md). Use only Coinbase MCP for this workflow; do not switch products or credentials to retry an uncertain financial write.
 
+For international single-leg option orders, read [Options](options.md) before planning the order. <!-- omit: chatgpt -->
+
 ## Plan, preview, authorize, submit, verify
 
 1. Discover the exact product, intended portfolio, available funds/positions, current size/price limits, and supported order fields. Honor the requested quote currency; never substitute BTC-USD for BTC-USDC. Ask if the currency or portfolio is ambiguous.
