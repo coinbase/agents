@@ -192,7 +192,7 @@ class DistributionTests(unittest.TestCase):
         }
         self.assertEqual(actual, expected)
 
-    def test_chatgpt_package_omits_cli_and_x402(self):
+    def test_chatgpt_package_omits_cli_options_and_x402(self):
         builder.validate_chatgpt(self.chatgpt, self.version)
         mcp = (self.chatgpt / "skills/coinbase-mcp/SKILL.md").read_text()
         self.assertIn("- [Trading](references/trading.md):", mcp)
@@ -201,6 +201,7 @@ class DistributionTests(unittest.TestCase):
             {path.name for path in skills.iterdir()}, {"coinbase", "coinbase-mcp"}
         )
         self.assertFalse((skills / "coinbase-mcp/references/x402.md").exists())
+        self.assertFalse((skills / "coinbase-mcp/references/options.md").exists())
         self.assertFalse(
             (skills / "coinbase-mcp/references/prediction-markets.md").exists()
         )
@@ -209,6 +210,8 @@ class DistributionTests(unittest.TestCase):
                 with self.subTest(path=path):
                     text = path.read_text()
                     self.assertNotIn("x402", text.lower())
+                    self.assertNotIn("GLOBAL_OPTIONS", text)
+                    self.assertNotIn("options.md", text)
                     self.assertNotIn("coinbase-cli/", text)
                     self.assertNotIn("omit: chatgpt", text)
 
@@ -234,7 +237,7 @@ class DistributionTests(unittest.TestCase):
                     {"coinbase", "coinbase-cli", "coinbase-mcp"},
                 )
                 references = {path for path in actual if "references" in path.parts}
-                self.assertEqual(len(references), 16)
+                self.assertEqual(len(references), 17)
                 router = (package / "skills/coinbase/SKILL.md").read_text()
                 for product in ("coinbase-cli", "coinbase-mcp"):
                     self.assertTrue(
@@ -245,6 +248,7 @@ class DistributionTests(unittest.TestCase):
                 mcp = (package / "skills/coinbase-mcp/SKILL.md").read_text()
                 self.assertIn("- [Trading](references/trading.md):", mcp)
                 self.assertIn("- [x402 research](references/x402.md):", mcp)
+                self.assertIn("- [Options](references/options.md):", mcp)
 
     def test_chatgpt_icon_preserves_artwork_at_larger_dimensions(self):
         source = ET.parse(ROOT / "assets/coinbase.svg").getroot()

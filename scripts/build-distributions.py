@@ -23,6 +23,7 @@ COINBASE_SKILL_PRODUCTS = ("coinbase-cli", "coinbase-mcp")
 CHATGPT_SKILL_PRODUCTS = ("coinbase-mcp",)
 CLAUDE_SUBMISSION_SKILL_PRODUCTS = ("coinbase-mcp",)
 CHATGPT_OMITTED_SKILL_FILES = (
+    "coinbase-mcp/references/options.md",
     "coinbase-mcp/references/prediction-markets.md",
     "coinbase-mcp/references/x402.md",
 )
@@ -31,6 +32,7 @@ CLAUDE_OMITTED_SKILL_FILES = (
     "coinbase-mcp/references/equities.md",
     "coinbase-mcp/references/futures.md",
     "coinbase-mcp/references/market-data.md",
+    "coinbase-mcp/references/options.md",
     "coinbase-mcp/references/portfolios.md",
     "coinbase-mcp/references/prediction-markets.md",
     "coinbase-mcp/references/trading.md",

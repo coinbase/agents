@@ -2,6 +2,7 @@
 
 ## 0.0.3 — Unreleased
 
+- Document international single-leg options discovery, quotes, valuation, and eligible orders in the Coinbase MCP skill. Omit the workflow from Claude and ChatGPT packages.
 - Document read-only prediction market research for Coinbase MCP connections that expose the relevant tools.
 
 - Add the Aave v3 plugin (`skills/wallet-mcp/plugins/aave.md`, v0.1.0) for 100% onchain supply, borrow, repay, withdraw, and health checks across Base, Ethereum, Arbitrum, Optimism, and Polygon via `chain_rpc_request` and `send_calls`.

@@ -11,7 +11,7 @@ Coinbase for Agents lets an AI agent check prices and balances, research markets
 | Product | Purpose | Entry skill |
 | --- | --- | --- |
 | Coinbase CLI | Local command-line workflows with CDP API-key credentials and approved shell access, including monitoring | [coinbase-cli](skills/coinbase-cli/SKILL.md) |
-| Coinbase MCP | Hosted tools through native OAuth without CLI installation, including eligible international dated futures and read-only prediction market research on supported connections | [coinbase-mcp](skills/coinbase-mcp/SKILL.md) |
+| Coinbase MCP | Hosted tools through native OAuth without CLI installation, including international dated futures and single-leg options for eligible accounts, plus read-only prediction market research where exposed | [coinbase-mcp](skills/coinbase-mcp/SKILL.md) |
 | Wallet MCP | Wallet account tools (balances, send, swap, signing, x402, batched calls) and third-party plugins through the hosted Wallet MCP server. Source only: not yet in the shared router or generated distributions | [wallet-mcp](skills/wallet-mcp/SKILL.md) |
 
 The shared router stays at `skills/coinbase/`. Each product has one skill at `skills/<product>/SKILL.md`, with capability guides under `skills/<product>/references/`. Add a product entry here and in the router when introducing a new product; keep individual capability lists inside that product.
@@ -41,7 +41,7 @@ The listing icon is a PNG of the existing Coinbase mark from `assets/coinbase.sv
 
 ### ChatGPT directory submission
 
-Use `coinbase-chatgpt-vX.Y.Z.zip` for the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission). Its manifest and MCP configuration live under `src/plugins/chatgpt/`; it reuses the canonical icon artwork and ships only the shared router and `coinbase-mcp`, without the x402 guide, because `/mcp/chatgpt` exposes neither CLI nor x402 tools. The builder drops source lines whose `omit` marker includes `chatgpt`. ChatGPT connects to `https://agents.coinbase.com/mcp/chatgpt` using OAuth.
+Use `coinbase-chatgpt-vX.Y.Z.zip` for the [OpenAI submission flow](https://developers.openai.com/plugins/deploy/submission). Its manifest and MCP configuration live under `src/plugins/chatgpt/`. It reuses the canonical icon artwork and ships only the shared router and `coinbase-mcp`, without the x402 or international options guides. The builder drops source lines whose `omit` marker includes `chatgpt`. ChatGPT connects to `https://agents.coinbase.com/mcp/chatgpt` using OAuth.
 
 This package is not a published or approved listing. Publisher/domain verification, approved OAuth access, scans, reviewer access, test cases, and a demo recording must be completed separately. OpenAI's directory covers ChatGPT and Codex; its [plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines) prohibit execution of money/crypto transfers and investment trades, and currently restrict commerce to physical goods. Trading on `/mcp/chatgpt` requires a Coinbase confirmation card for each order; the shared skills still describe portfolio transfers, which that endpoint does not expose. A separate manifest does not restrict the tools exposed by the MCP server.
 
