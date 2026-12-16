@@ -2,6 +2,8 @@
 
 ## 0.0.3 — Unreleased
 
+- Document read-only prediction market research for Coinbase MCP connections that expose the relevant tools.
+
 - Add the Aave v3 plugin (`skills/wallet-mcp/plugins/aave.md`, v0.1.0) for 100% onchain supply, borrow, repay, withdraw, and health checks across Base, Ethereum, Arbitrum, Optimism, and Polygon via `chain_rpc_request` and `send_calls`.
 - Update the Morpho plugin (`skills/wallet-mcp/plugins/morpho.md`, v0.4.0) to match the current `https://mcp.morpho.org/` read/simulate tool schemas (`chain_ids`, `loan_tokens`, `collateral_tokens`, `morpho_get_vault_positions`, `morpho_get_market_positions`) and document direct ERC-4626 and Morpho Blue onchain calldata for `send_calls` now that `morpho_prepare_*` tools are no longer served over HTTP.
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `d069b9ec40ff` (version 0.4.23 to 0.4.24).

@@ -71,6 +71,7 @@ Read the applicable guide before planning or executing a workflow; setup alone d
 - [Conversions](references/convert.md): Quote, approve, and execute currency conversions <!-- omit: claude, claude-submission -->
 - [Equities](references/equities.md): Eligible stocks, sessions, and whole-share constraints; also read Trading <!-- omit: claude, claude-submission -->
 - [Futures](references/futures.md): US CFM and eligible international dated futures; also read Trading <!-- omit: claude, claude-submission -->
+- [Prediction markets](references/prediction-markets.md): Read-only event research where the connection exposes it <!-- omit: chatgpt, claude, claude-submission -->
 - [x402 research](references/x402.md): Discover and pay for curated research within an approved budget <!-- omit: chatgpt, claude, claude-submission -->
 
 ## Monitoring limits

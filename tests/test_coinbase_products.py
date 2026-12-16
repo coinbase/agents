@@ -25,7 +25,7 @@ class CoinbaseProductsTests(unittest.TestCase):
         self.assertFalse((SKILLS / "coinbase-for-agents").exists())
         for product in PRODUCTS:
             capabilities = CAPABILITIES | (
-                {"watch"} if product == "coinbase-cli" else set()
+                {"watch"} if product == "coinbase-cli" else {"prediction-markets"}
             )
             directory = SKILLS / product
             self.assertEqual(
