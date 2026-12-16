@@ -2,6 +2,7 @@
 
 ## 0.0.3 — Unreleased
 
+- Add the Aave v3 plugin (`skills/wallet-mcp/plugins/aave.md`, v0.1.0) for 100% onchain supply, borrow, repay, withdraw, and health checks across Base, Ethereum, Arbitrum, Optimism, and Polygon via `chain_rpc_request` and `send_calls`.
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `d069b9ec40ff` (version 0.4.23 to 0.4.24).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `b012f7b9b184` (version 0.4.22 to 0.4.23).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `771c71b68e7c` (version 0.4.15 to 0.4.22).
