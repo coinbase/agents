@@ -29,6 +29,6 @@ For international single-leg options (`GLOBAL_OPTIONS`), see [Options](options.m
 
 In the audited core schema, best-bid/ask accepts `product_ids` as an array, while products-list accepts it as a comma-separated string. For product discovery, use `SPOT`, `FUTURE` (US CFM), `EQUITY`, or, where exposed, `GLOBAL_PERP` (international perpetuals) or `GLOBAL_FUTURE` (international dated futures). See [Futures](futures.md) for expiry filters. Candles accept RFC 3339 `start`/`end` and `granularity` tokens `1m`, `5m`, `15m`, `30m`, `1h`, `2h`, `4h`, `6h`, `1d`; default is `1h`. Inspect the returned `truncated` flag because the handler can shorten the requested window.
 
-Products-list `symbol` filtering ignores pagination and may be limited. Do not assume a provided cursor guarantees forward progress or full catalog coverage; detect repeats/non-progress and report partial data instead of looping.
+For spot, equities, and US futures, products-list `symbol` filtering ignores pagination and may be limited. Do not assume a provided cursor guarantees forward progress or full catalog coverage; detect repeats/non-progress and report partial data instead of looping.
 
 For equities, start with product list/get reference prices. Do not repeatedly call rejected quote endpoints. Equity candles may have an MCP path without guaranteed data availability or CLI parity. Report unsupported data and stop; paid research is a separate authorized workflow.
