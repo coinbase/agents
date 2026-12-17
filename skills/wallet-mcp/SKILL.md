@@ -1,33 +1,33 @@
 ---
 name: wallet-mcp
-version: 0.4.24
-description: "Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Wallet MCP server is not connected."
+version: 0.4.27
+description: "Coinbase Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Coinbase Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Coinbase Wallet MCP server is not connected."
 ---
 
-# Wallet MCP
+# Coinbase Wallet MCP
 
 > [!IMPORTANT]
-> **Run onboarding at the start of every conversation that touches Wallet MCP**, including conversations that jump straight to a plugin topic. Onboarding is short; see below.
+> **Run onboarding at the start of every conversation that touches Coinbase Wallet MCP**, including conversations that jump straight to a plugin topic. Onboarding is short; see below.
 
-The Wallet MCP server's tool descriptions are the source of truth. This skill tells you how the tools fit together. If this file and a live tool description disagree, follow the tool description. The tools you see in `tools/list` are the ones you can use in this session: the server hides tools that don't apply to the session's mode, that aren't enabled for the user, or that are turned off. Never call a tool that isn't listed, and never promise a capability the session doesn't advertise.
+The Coinbase Wallet MCP server's tool descriptions are the source of truth. This skill tells you how the tools fit together. If this file and a live tool description disagree, follow the tool description. The tools you see in `tools/list` are the ones you can use in this session: the server hides tools that don't apply to the session's mode, that aren't enabled for the user, or that are turned off. Never call a tool that isn't listed, and never promise a capability the session doesn't advertise.
 
 ## Detection
 
-When Wallet MCP is connected, the harness exposes its tools (for example `get_wallets`, `get_portfolio`, `send`). If no Wallet MCP tool is callable, the server isn't installed. Then:
+When Coinbase Wallet MCP is connected, the harness exposes its tools (for example `get_wallets`, `get_portfolio`, `send`). If no Coinbase Wallet MCP tool is callable, the server isn't installed. Then:
 
 - If the user wants the agent to have **its own wallet** (Local Agent Wallet — for example "create a wallet with a brand new private key", "set up a wallet for this agent"), and the harness can run commands, read [references/agent-key-mode.md](./references/agent-key-mode.md) yourself and run the wallet creation flow directly in the main conversation (do not delegate it to a subagent). That mode uses the bundled helper script (`scripts/agent-wallet.mjs`) and needs no MCP server install; creating a wallet is not finished until you show both verbatim disclaimers and ask the post-creation naming question (local label, Basename, or ENS) in the same turn. When the user comes back saying the wallet is funded, follow "After the first funding" there: check the real balance with `get_portfolio` and offer the starter tasks once. A Local Agent Wallet is EVM only, with no Solana address: if the user wants to hold, receive, send or swap anything on Solana, read [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet) and offer that instead before you create anything.
 - Otherwise, send the user to https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart and stop. If the user hasn't said which they want, ask: use their existing Coinbase Wallet (install the MCP and sign in), or have the agent create its own wallet with a new private key (self-custodial; if the key is lost, the funds are lost).
 
-**Install source.** If the page that sent you named a Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. If Wallet MCP is already connected, leave that connection as it is: don't reinstall it to add a source. "Installation" below shows the exact form, and the Local Agent Wallet helper takes the same source as `create --src <source>`.
+**Install source.** If the page that sent you named a Coinbase Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. If Coinbase Wallet MCP is already connected, leave that connection as it is: don't reinstall it to add a source. "Installation" below shows the exact form, and the Local Agent Wallet helper takes the same source as `create --src <source>`.
 
-**"My agent wallet" can mean two wallets.** A Local Agent Wallet may already exist on this machine, next to the wallets of a connected Wallet MCP session. When the user refers to "my agent wallet" or "the agent's wallet" without saying which one, check both before you answer:
+**"My agent wallet" can mean two wallets.** A Local Agent Wallet may already exist on this machine, next to the wallets of a connected Coinbase Wallet MCP session. When the user refers to "my agent wallet" or "the agent's wallet" without saying which one, check both before you answer:
 
-1. The Wallet MCP session. Call its `get_wallets` tool if the server is connected. Some harnesses load tools on demand, so search for the tool before you decide it's absent.
-2. The Local Agent Wallet, when the harness can run commands and `scripts/agent-wallet.mjs` is installed. Run `node <skill-dir>/scripts/agent-wallet.mjs call get_wallets '{}'` (read-only). If the harness sandboxes shell commands, allow `wallet-mcp.coinbase.com` for that command (for example `allowed_domains` on Bash). Its answer describes the Local Agent Wallet session only, so an empty `agentWallets` there says nothing about the Wallet MCP session. "No agent wallet yet" means there is no Local Agent Wallet. Don't create one.
+1. The Coinbase Wallet MCP session. Call its `get_wallets` tool if the server is connected. Some harnesses load tools on demand, so search for the tool before you decide it's absent.
+2. The Local Agent Wallet, when the harness can run commands and `scripts/agent-wallet.mjs` is installed. Run `node <skill-dir>/scripts/agent-wallet.mjs call get_wallets '{}'` (read-only). If the harness sandboxes shell commands, allow `wallet-mcp.coinbase.com` for that command (for example `allowed_domains` on Bash). Its answer describes the Local Agent Wallet session only, so an empty `agentWallets` there says nothing about the Coinbase Wallet MCP session. "No agent wallet yet" means there is no Local Agent Wallet. Don't create one.
 
 Then:
 
-- Only the Wallet MCP session has a wallet: use it, as usual.
+- Only the Coinbase Wallet MCP session has a wallet: use it, as usual.
 - Only the Local Agent Wallet exists: use it through [references/agent-key-mode.md](./references/agent-key-mode.md).
 - Both exist: ask once which one the user means and name both addresses. Never pick one silently and never leave either out.
 - Neither exists: continue with the two options above.
@@ -41,9 +41,9 @@ Endpoint: `https://wallet-mcp.coinbase.com` (MCP over Streamable HTTP, with OAut
 Keep it short. Do this once per conversation, before doing real work:
 
 1. **Say what's available in one or two sentences.** For example: the user has a Coinbase Wallet and can check balances and history, send and swap tokens, sign messages, batch contract calls, pay for x402 services and, through partner plugins, use DeFi and other onchain apps. Don't list every tool.
-2. **Show the disclaimer verbatim.** The Wallet MCP server is the source of truth for this text: `describe_app` returns it in its `disclaimerPrompt` field with an instruction to show it word for word. If you have it from the server, show that text exactly, even if it differs from the copy below. Otherwise show this copy of it, word for word:
+2. **Show the disclaimer verbatim.** The Coinbase Wallet MCP server is the source of truth for this text: `describe_app` returns it in its `disclaimerPrompt` field with an instruction to show it word for word. If you have it from the server, show that text exactly, even if it differs from the copy below. Otherwise show this copy of it, word for word:
 
-   > By using the Wallet MCP, you agree to the [Coinbase Wallet Terms of Service](https://wallet.coinbase.com/terms-of-service). Wallet MCP provides access to plugins that are built by third parties, not Coinbase. Coinbase doesn't operate, endorse, or audit them, and isn't responsible for the protocols you interact with. Swap and network fees may apply; ask your agent for fee details. Transactions are irreversible — always review before approving.
+   > By using the Coinbase Wallet MCP, you agree to the [Coinbase Wallet Terms of Service](https://wallet.coinbase.com/terms-of-service). Coinbase Wallet MCP provides access to plugins that are built by third parties, not Coinbase. Coinbase doesn't operate, endorse, or audit them, and isn't responsible for the protocols you interact with. Swap and network fees may apply; ask your agent for fee details. Transactions are irreversible — always review before approving.
 
    Show it once per conversation and don't paraphrase it.
 3. **Don't show the wallet unprompted.** Fetch and show the address or balances only when the user asks, or when the next step needs them (a write, a position lookup).
@@ -55,6 +55,8 @@ Tone: use plain language. When telling the user where to approve something, call
 These rules apply in every harness (Claude Code, Cursor, Codex, chat apps and others) and in every mode, unless the user asks for something different.
 
 **Default to a short, plain summary.** After each step, reply in two or three short lines of everyday language: what happened, and what the user should do next (with the link, if there is one). Write for someone who has never used a crypto wallet. Say "your wallet", "approve it in your Base Account", "add USDC on Base", "network fee".
+
+**Name the product once.** Say "Coinbase Wallet MCP" when you introduce what's available and in the disclaimer. After that say "your wallet" (or "your agent wallet" for a Local Agent Wallet). Don't say "MCP", "server", "tool" or "skill" in replies unless the user asks about setup.
 
 **Leave out internal and protocol details** unless the user asks for technical details:
 
@@ -166,11 +168,12 @@ A Local Agent Wallet is EVM only. Its key is an Ethereum key, its sign-in proves
 When a user with a Local Agent Wallet asks for anything on Solana (its own SOL or SPL balance, receiving on Solana, a Solana send, a swap into or out of a Solana token), tell them in one or two lines and offer the alternative. Don't fall back silently and don't create anything. What to tell them:
 
 - This agent wallet is EVM only, so it has no Solana address and can't do that.
-- Solana works with a hosted agent wallet: a Coinbase Wallet agent wallet that also acts autonomously, with the key held by Coinbase's wallet infrastructure instead of this machine. The user connects Wallet MCP (install steps in `references/install.md`), signs in with their Coinbase Wallet, enrolls an agent wallet and saves a spending limit. Where Solana is enabled, that wallet comes with a Solana address. Setup guide: https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#agent-wallets
+- Solana can work with a hosted agent wallet: a Coinbase Wallet agent wallet that also acts autonomously, with the key held by Coinbase's wallet infrastructure instead of this machine. The user connects Coinbase Wallet MCP (install steps in `references/install.md`), signs in with their Coinbase Wallet, enrolls an agent wallet and saves a spending limit. Setup guide: https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#agent-wallets
+- Say what it does and doesn't give before they start. The agent wallet can have a Solana address (`get_wallets` shows it on the bound wallet; some enrollments have none). Solana `send` and `swap` for agent wallets exist only where the deployment enables them, so a swap or send may still be refused after setup. Once it has a Solana address, receiving works through `fund` on `solana` like any Solana Pay top-up. If Solana is the user's only reason to switch, say these limits plainly instead of promising the trade.
 - A person has to do the sign-in and set the limit once; the agent can't do that step for them.
 - It is a different wallet with its own address and funds. The Local Agent Wallet keeps working for EVM, so the user can keep both; "My agent wallet" can mean two wallets (above) covers how to tell them apart.
 
-Then stop and wait for the user. If they choose the hosted wallet, continue in that Wallet MCP session once it's connected, under the headless rules above, and check `get_wallets` and the live tool descriptions before promising a Solana trade: Solana `send` and `swap` for agent wallets exist only where the deployment enables them. If they stay with the Local Agent Wallet, do the EVM part of the task, if there is one, and leave Solana out. A request to receive on Solana has no EVM part: don't show the EVM address or an EVM payment link or QR instead (see [Receiving: the requested chain is binding](#receiving-the-requested-chain-is-binding)).
+Then stop and wait for the user. If they choose the hosted wallet, continue in that Coinbase Wallet MCP session once it's connected, under the headless rules above, and check `get_wallets` and the live tool descriptions before the first Solana action. If they stay with the Local Agent Wallet, do the EVM part of the task, if there is one, and leave Solana out. A request to receive on Solana has no EVM part: don't show the EVM address or an EVM payment link or QR instead (see [Receiving: the requested chain is binding](#receiving-the-requested-chain-is-binding)).
 
 ## Tools
 
@@ -266,7 +269,7 @@ If a write or payment can't be covered, the tool may return `escalation_required
 - Get calldata from the protocol's own API (via `web_request`, `app_request` or the plugin's instructions) or encode it yourself. Explain each call to the user in plain words before asking for approval.
 - **In every mode, a confirmed transaction doesn't prove the protocol did what you asked.** Some lending protocols (Moonwell and other Compound-style markets) report an error as a `Failure` event instead of reverting, for example a withdraw from a market with no cash left. After a protocol write (lending, for example), read the position or balance again (or check the receipt for a `Failure` event) before you tell the user it worked. If nothing changed, say so plainly.
 - In headless mode, each call must be something the spend policy recognizes and can price (native transfers, USDC transfers or bounded approvals, and so on). A Basenames registration or renewal on Base is recognized when it's the only call in the batch, or when a registration is followed by its primary-name call (`setName` of the new name on ENS's L2ReverseRegistrar, with no ETH): it counts the ETH sent, and a registration must name the agent wallet as the owner, use a label of lowercase `a`–`z`, `0`–`9` and `-` only, and use the Basenames resolver with records that first clear the name's old records, then point it at the agent wallet. Other EVM batches (up to 16 calls) are simulated before signing when simulation is enabled, and every simulated native or ERC-20 outflow and bounded ERC-20 approval leaving the wallet is priced and charged against the spend limit; batches that revert, trigger a safety alert, use unlimited approvals, Permit2, self-calls or NFTs, or move unpriceable assets are refused.
-- **Say so when you go beyond Wallet MCP.** If no Wallet MCP tool can do what the user asked (for example a swap or bridge to a chain `swap` doesn't support), look for a plugin that can (`search_apps`). If there is none, say so and offer what Wallet MCP does support. Don't bring up a way around it unless the user wants one. If you do offer one, with `send_calls` or `sign` and calls you put together yourself or with a tool outside Wallet MCP, first tell the user plainly: this is not a Wallet MCP feature, Wallet MCP did not choose or verify the contract, route or price, and they are relying on what you found. Go ahead only after the user agrees.
+- **Say so when you go beyond Coinbase Wallet MCP.** If no Coinbase Wallet MCP tool can do what the user asked (for example a swap or bridge to a chain `swap` doesn't support), look for a plugin that can (`search_apps`). If there is none, say so and offer what Coinbase Wallet MCP does support. Don't bring up a way around it unless the user wants one. If you do offer one, with `send_calls` or `sign` and calls you put together yourself or with a tool outside Coinbase Wallet MCP, first tell the user plainly: this is not a Coinbase Wallet MCP feature, Coinbase Wallet MCP did not choose or verify the contract, route or price, and they are relying on what you found. Go ahead only after the user agrees.
 
 ### x402 payments
 
@@ -292,18 +295,18 @@ If a write or payment can't be covered, the tool may return `escalation_required
 ### Prediction markets (Polymarket)
 
 - **Writes and `predictions_get_positions` need a headless or Local Agent Wallet session.** Everything trades from the wallet's Polymarket deposit wallet on Polygon (pUSD): headless sessions act for the session's agent wallet (never the Base Account), and Local Agent Wallet sessions act for the session's own address via `signature_required` / `submit_signature`. Market reads (`predictions_list_markets`, `predictions_get_market`) work in any session that lists them.
-- **Wallet MCP prepares and signs each Polymarket request but never sends it.** You run the returned `curl` exactly as given, from the user's own machine. This works only in a local agent with terminal access (for example Claude Code or Codex CLI in a terminal, or Cursor's local agent). Web and hosted agents, remote sandboxes and VPNs are refused by Polymarket. If you're not running locally, don't start the flow; tell the user to use a local agent. Never route these requests through `web_request`.
+- **Coinbase Wallet MCP prepares and signs each Polymarket request but never sends it.** You run the returned `curl` exactly as given, from the user's own machine. This works only in a local agent with terminal access (for example Claude Code or Codex CLI in a terminal, or Cursor's local agent). Web and hosted agents, remote sandboxes and VPNs are refused by Polymarket. If you're not running locally, don't start the flow; tell the user to use a local agent. Never route these requests through `web_request`.
 - Write tools are multi-stage: repeat the same call, passing back what earlier stages returned (`credentials`, `builderCredentials`, `geoblock`, `balanceRefresh`), until the final stage. Each result says what to do next.
-- **Region rule:** deposits and orders (buys and sells) are refused unless both Wallet MCP and Polymarket confirm a supported region. Withdrawals, redemptions and reads always work, so the user can always exit. See [Region restrictions](#region-restrictions-perps-and-prediction-markets).
+- **Region rule:** deposits and orders (buys and sells) are refused unless both Coinbase Wallet MCP and Polymarket confirm a supported region. Withdrawals, redemptions and reads always work, so the user can always exit. See [Region restrictions](#region-restrictions-perps-and-prediction-markets).
 - Withdrawn funds arrive as pUSD on Polygon, and headless mode can't move them from there yet. Tell the user.
 - **Deposits need ETH on Base for gas.** `predictions_deposit` is a Base transaction from the agent wallet that isn't gas-sponsored, so besides the USDC the agent wallet needs a little ETH on Base. If it's refused for gas, ask the user to add some (`top_up_from_main_wallet` or `fund` on Base), then retry with the same `idempotencyKey`.
 - **Leave fee headroom on buys.** Polymarket holds about 1.5% on top of a buy for fees and refuses an order the deposit wallet can't cover. To spend (nearly) the whole balance, pass an `amountUsd` about 2% below `balancePusd`, never `balancePusd` itself. A buy that doesn't fit is refused with the largest `amountUsd` that does.
-- **Pass the `tokenId` exactly as listed.** In a game market (for example an NBA moneyline) both teams can be listed with `outcome: "yes"`; the order is placed for the `tokenId`, and Wallet MCP corrects the side.
+- **Pass the `tokenId` exactly as listed.** In a game market (for example an NBA moneyline) both teams can be listed with `outcome: "yes"`; the order is placed for the `tokenId`, and Coinbase Wallet MCP corrects the side.
 - **Auto-redeem is opt-in.** `enableAutoRedeem` defaults to false. Before the first buy, ask the user whether resolved winnings should be redeemed automatically, and set it on that buy only if they agree. It grants permission; it doesn't guarantee a payout is scheduled. `predictions_get_positions` shows it as `autoRedeemApproved` (`v1`, `v2`). Either way, `predictions_redeem` always works once a market resolves and the position is claimable.
 
 ### Region restrictions (perps and prediction markets)
 
-Hyperliquid perps and Polymarket prediction markets are **region-restricted**. Wallet MCP checks this on the server, on **every** gated request, from the connection the user is signed in on right now. A result from an earlier call doesn't carry over.
+Hyperliquid perps and Polymarket prediction markets are **region-restricted**. Coinbase Wallet MCP checks this on the server, on **every** gated request, from the connection the user is signed in on right now. A result from an earlier call doesn't carry over.
 
 What's checked and what isn't:
 
@@ -321,10 +324,10 @@ A gated request passes only when **all** of these hold:
 - **The location is supported.** Sanctioned jurisdictions are always blocked: Cuba, Iran, North Korea, Syria, and the Crimea, Donetsk and Luhansk regions of Ukraine. Each product also has its own restricted list, which differs between perps and predictions and can change at any time. When a country has a restricted region that can't be told apart from the rest, the whole country may be refused. Don't tell users which other places are or aren't supported; the refusal is the answer.
 - **The product is open.** Either product can be paused everywhere, and its writes may be unavailable for everyone.
 
-**Polymarket checks too.** Polymarket requests are prepared and signed by Wallet MCP but sent by you, from the user's machine (see above), so Polymarket applies its own region check to the user's connection:
+**Polymarket checks too.** Polymarket requests are prepared and signed by Coinbase Wallet MCP but sent by you, from the user's machine (see above), so Polymarket applies its own region check to the user's connection:
 
 - `predictions_deposit` first returns a `check_region` stage with Polymarket's region check to run.
-- The deposit goes ahead only if Polymarket says the user isn't blocked, **and** Wallet MCP's own check passes on both the session and the location Polymarket observed (they must agree).
+- The deposit goes ahead only if Polymarket says the user isn't blocked, **and** Coinbase Wallet MCP's own check passes on both the session and the location Polymarket observed (they must agree).
 - During order setup, an HTTP 403 from Polymarket means its region check refused the connection.
 
 **What a refusal looks like.** The tool returns an error instead of a result, for example:
@@ -338,8 +341,8 @@ The short code in parentheses is diagnostic. Don't present it to the user as a l
 **A region refusal is final.** When a gated tool refuses for region or connection reasons:
 
 - **Don't retry** the call, and don't try other gated tools to get the same result.
-- **Don't suggest or help with workarounds:** no VPNs, proxies, Tor, mobile hotspots, other networks or devices, travel, someone else's account or wallet, other agent wallets, `send`/`send_calls`/`web_request`/`sign` or another tool or venue used to reach the same product. Don't edit or re-send Polymarket's region-check response. Wallet MCP blocks these paths anyway, and trying them can put the user's account at risk.
-- **Do explain plainly:** "This feature isn't available from your current location or connection, so I can't place this trade." Don't give legal advice or guess why a place is restricted. For details, point the user to the Wallet MCP docs (https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp) and the venue's own published terms.
+- **Don't suggest or help with workarounds:** no VPNs, proxies, Tor, mobile hotspots, other networks or devices, travel, someone else's account or wallet, other agent wallets, `send`/`send_calls`/`web_request`/`sign` or another tool or venue used to reach the same product. Don't edit or re-send Polymarket's region-check response. Coinbase Wallet MCP blocks these paths anyway, and trying them can put the user's account at risk.
+- **Do explain plainly:** "This feature isn't available from your current location or connection, so I can't place this trade." Don't give legal advice or guess why a place is restricted. For details, point the user to the Coinbase Wallet MCP docs (https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp) and the venue's own published terms.
 - **Do say what still works:** reads, and closing, reducing, withdrawing or redeeming existing positions.
 - **The one exception is client type.** If the refusal is because you're a web connector or a hosted or cloud agent, you may say what the tool descriptions say: these features need a local agent running on the user's own computer, on the user's own network. Never present a different network or location as a fix.
 - **One narrow retry is allowed:** if Polymarket's region check fails to connect, or `predictions_deposit` says the check result couldn't be verified (not that it was blocked), you may run the `check_region` request once more and pass its response body unchanged. If that also fails, deposits are unavailable from this connection. Stop there.
@@ -397,7 +400,7 @@ These files sit next to this `SKILL.md` and are kept in coinbase/agents. Load on
 
 ## Plugins
 
-Plugins extend Wallet MCP with third-party functionality (lending, swaps, perps, token launches and more). Each plugin is a separate third-party service that Coinbase Wallet doesn't operate, endorse or audit. The set changes over time, and users may paste their own plugin instructions.
+Plugins extend Coinbase Wallet MCP with third-party functionality (lending, swaps, perps, token launches and more). Each plugin is a separate third-party service that Coinbase Wallet doesn't operate, endorse or audit. The set changes over time, and users may paste their own plugin instructions.
 
 **Mode rule:** native-plugin sign-in, wallet-specific preparation and write or payment workflows need **approval mode** or a **Local Agent Wallet** session:
 
@@ -416,7 +419,7 @@ Open a plugin **only** when the user names that platform ("swap on Uniswap", "le
 
 **Loading a plugin:** load it only when the request matches.
 
-1. If the app appears in `search_apps`, read it with `describe_app` and follow its instructions. Use `app_request` only for URLs on the app's allowlist; some plugins have no API and use only Wallet MCP tools such as `chain_rpc_request` and `send_calls`. `search_apps` and `describe_app` are the source of truth for the apps the server registers.
+1. If the app appears in `search_apps`, read it with `describe_app` and follow its instructions. Use `app_request` only for URLs on the app's allowlist; some plugins have no API and use only Coinbase Wallet MCP tools such as `chain_rpc_request` and `send_calls`. `search_apps` and `describe_app` are the source of truth for the apps the server registers.
 2. Otherwise read `plugins/<slug>.md` as described in [Loading referenced files](#loading-referenced-files). The table in `references/plugins.md` links each plugin's file. Give the user the notice that table lists for the plugin before acting.
 
 **Custom plugins:** user-supplied plugin hosts usually aren't on the `web_request` allowlist. Use your harness's own HTTP tool if you have one, or ask the user to paste responses. Then submit writes through `send_calls` (or `sign`) so the user approves them. Details: [references/custom-plugins.md](references/custom-plugins.md).
@@ -427,7 +430,7 @@ Open a plugin **only** when the user names that platform ("swap on Uniswap", "le
 npx skills add coinbase/agents --skill wallet-mcp
 ```
 
-If the page that sent you named a Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. Add it as `?src=<source>`, or as `&src=<source>` when the URL already has a `?` (for example `https://wallet-mcp.coinbase.com/?profile=readonly&src=github`).
+If the page that sent you named a Coinbase Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. Add it as `?src=<source>`, or as `&src=<source>` when the URL already has a `?` (for example `https://wallet-mcp.coinbase.com/?profile=readonly&src=github`).
 
 Quote the URL in shell commands, because zsh treats an unquoted `?` as a wildcard. For example, in Claude Code:
 
