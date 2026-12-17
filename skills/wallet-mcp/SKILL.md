@@ -1,6 +1,6 @@
 ---
 name: wallet-mcp
-version: 0.4.27
+version: 0.4.29
 description: "Coinbase Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Coinbase Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Coinbase Wallet MCP server is not connected."
 ---
 
@@ -9,7 +9,25 @@ description: "Coinbase Wallet MCP gives your AI assistant access to a Coinbase W
 > [!IMPORTANT]
 > **Run onboarding at the start of every conversation that touches Coinbase Wallet MCP**, including conversations that jump straight to a plugin topic. Onboarding is short; see below.
 
-The Coinbase Wallet MCP server's tool descriptions are the source of truth. This skill tells you how the tools fit together. If this file and a live tool description disagree, follow the tool description. The tools you see in `tools/list` are the ones you can use in this session: the server hides tools that don't apply to the session's mode, that aren't enabled for the user, or that are turned off. Never call a tool that isn't listed, and never promise a capability the session doesn't advertise.
+The Coinbase Wallet MCP server's tool descriptions are the source of truth. This skill tells you how the tools fit together. If this file and a live tool description disagree, follow the tool description. The tools you see in `tools/list` are the ones you can use in this session: the server hides tools that don't apply to the session's mode, that aren't enabled for the user, or that are turned off. Never call a tool that isn't listed, and never promise a capability the session doesn't advertise. The one exception is `claim_free_basename`: a Coinbase Wallet MCP (OAuth) session may list it as informational only. That session can't run it, and the listing says nothing about whether a Local Agent Wallet exists, has the tool or is eligible; follow [Free Basename claims](#free-basename-claims).
+
+## Local Agent Wallet needs the full skill install
+
+Local Agent Wallet actions (finding, using or creating a Local Agent Wallet, and claiming a free Basename for it) run through files installed with this skill. Having only this `SKILL.md`, or only a Coinbase Wallet MCP (OAuth) connection, isn't enough.
+
+**Installation check.** Before any Local Agent Wallet discovery or claim, and when the harness can run commands, check that both of these exist in the installed skill directory (the directory this `SKILL.md` is in):
+
+- `scripts/agent-wallet.mjs`
+- `references/agent-key-mode.md`
+
+If either is missing:
+
+- Tell the user the wallet-mcp skill is only partly installed, so you can't look for or use a Local Agent Wallet yet.
+- Give them this command to run themselves: `npx skills add coinbase/agents --skill wallet-mcp`. Then pause until they confirm it finished, and check both files again before you resume.
+- A missing file doesn't mean there is no Local Agent Wallet, and doesn't mean the wallet isn't eligible for a free Basename. Say you couldn't check.
+- Don't install, download or run the helper yourself, don't ask the user to paste the script, don't add, remove or change a connection, don't create a wallet, and don't fall back to a paid registration.
+
+The URL and paste fallbacks in [Loading referenced files](#loading-referenced-files) are for documentation. They don't stand in for these two files when you run a Local Agent Wallet action on this machine. Everything else, including ordinary use of a connected Coinbase Wallet MCP session and its plugins, doesn't need this check.
 
 ## Detection
 
@@ -397,6 +415,18 @@ These files sit next to this `SKILL.md` and are kept in coinbase/agents. Load on
 - If you loaded this skill over the MCP Skills extension (`skill://wallet-mcp/...`), the MCP server serves only `SKILL.md`, `references/agent-key-mode.md`, and `scripts/agent-wallet.mjs`. Read those via `skill://wallet-mcp/<path>`, and fetch any remaining `references/` or `plugins/` file from `https://raw.githubusercontent.com/coinbase/agents/main/skills/wallet-mcp/<path>` with your browsing or HTTP tool.
 - If you don't have the skill's files (for example, you read this file from a URL), fetch the same relative path from `https://raw.githubusercontent.com/coinbase/agents/main/skills/wallet-mcp/<path>` with your browsing or HTTP tool, for example `references/tone.md` or `plugins/morpho.md`. `web_request` only reaches allowlisted hosts, so don't use it to load documentation.
 - If you can't read a plugin file, `references/plugins.md`, or a reference you need for a write (approval mode, batch calls, custom plugins), give the user its URL, ask them to paste the contents, and don't act from memory. `tone.md` and `install.md` are advisory: carry on without them.
+- Local Agent Wallet actions on this machine are the exception: they need `scripts/agent-wallet.mjs` and `references/agent-key-mode.md` installed locally, not fetched or pasted. Follow [Local Agent Wallet needs the full skill install](#local-agent-wallet-needs-the-full-skill-install).
+
+## Free Basename claims
+
+Some Local Agent Wallets can claim a `.base.eth` name free for one year with `claim_free_basename`. When the user asks to register, claim or get a Basename (free or not said) and hasn't explicitly chosen a paid registration, check for the free claim **before** you route to the paid `basenames` plugin or `send_calls`:
+
+1. **Look for a Local Agent Wallet without changing anything.** First run the [installation check](#local-agent-wallet-needs-the-full-skill-install). If either file is missing, ask the user to finish the install, pause, and check again before continuing; don't treat it as no wallet or not eligible. If the harness can't run commands, say you can't check for a Local Agent Wallet. When both files are present, run `node <skill-dir>/scripts/agent-wallet.mjs address` (read-only). `claim_free_basename` runs only in Local Agent Wallet sessions, so whether the connected Coinbase Wallet MCP session's tool list shows it says nothing about the Local Agent Wallet: that session may list it as informational only, can't run it, and its wallet is never the one that claims. Check with the helper independently, and never call `claim_free_basename` on the OAuth connection. Don't create a wallet, and don't add, remove or change a connection to check.
+2. **Use the wallet the user means.** If they named a wallet, use that one. If a Local Agent Wallet and a connected Coinbase Wallet MCP session both exist and the request doesn't say which, name both addresses and ask which one before going further. Never switch wallets silently.
+3. **Check the tool for that wallet.** For the Local Agent Wallet, run `node <skill-dir>/scripts/agent-wallet.mjs tools claim_free_basename` (read-only). If it's listed, offer the free claim first. Listed doesn't mean eligible: only the claim's preview says that.
+4. **Claim it as [references/agent-key-mode.md](./references/agent-key-mode.md) says** ("Free Basename" under "Name the wallet"): preview with the name only, show the user the full name, the wallet address and the exact terms, and wait for an explicit yes before the approved call that prepares, signs and submits it. Funding: enough native USDC on any one of Base, Ethereum, Arbitrum, Optimism, Polygon or Avalanche, while that network is enabled. One network must meet the minimum on its own; amounts on different networks don't add up, and nothing is moved, bridged or spent. The name is registered on Base.
+5. **Tell "can't check" apart from "not eligible".** No local wallet (`address` finds none) or an unknown-tool answer from `tools` means the free claim isn't available for that wallet. Any other failure (sandbox, network, sign-in) means you couldn't check: say so, and don't call the wallet ineligible. If the preview refuses, give its reason plainly.
+6. **Never fall back to paid on your own.** If the free claim is unavailable, refused or couldn't be checked (other than missing skill files, where you wait for the install as in step 1), you may offer the paid registration, the local label or skipping. Run the paid `basenames` plugin or `send_calls` only after the user explicitly chooses it, you show the price and network fees, and they approve.
 
 ## Plugins
 

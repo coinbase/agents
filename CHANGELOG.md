@@ -2,6 +2,7 @@
 
 ## 0.0.3 — Unreleased
 
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `1544e4790024` (version 0.4.27 to 0.4.29).
 - Document how to refresh stale tool metadata in the Coinbase MCP skill.
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `5cff5b3da037` (version 0.4.24 to 0.4.27).
 - Document international single-leg options discovery, quotes, valuation, and eligible orders in the Coinbase MCP skill. Omit the workflow from Claude and ChatGPT packages.

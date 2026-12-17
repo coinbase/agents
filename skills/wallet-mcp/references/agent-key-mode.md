@@ -97,10 +97,10 @@ The wallet already has a name from step 2, so this never blocks: if nobody is th
      - Register it with `call send_calls`, as the plugin describes, with a new `idempotencyKey` (reuse it on any retry), and check that `signed` matches.
      - Make sure the registration confirmed: if `send_calls` returned pending or outcome unknown, check `call get_request_status '{"requestId":"…"}'` until it confirms or fails. If it reverts or fails, don't set the `.base.eth` label; tell the user the registration didn't go through (with the transaction link if there is one) and offer the local label or another name (step 4).
      - Only once it has confirmed, set the local label to the new name with `call set_wallet_label '{"label":"<slug>.base.eth"}'`, then tell the user in one line that `<slug>.base.eth` now points to their wallet, with the transaction link.
-   - **Free Basename** (only when `claim_free_basename` is listed): it needs the wallet funded first, so continue with "After the first funding"; never hold up the funding link for it. Then:
+   - **Free Basename** (only when `claim_free_basename` is listed): it needs the wallet funded first (enough native USDC on any one of these networks, while it is enabled: Base, Ethereum, Arbitrum, Optimism, Polygon or Avalanche; that one network must meet the minimum on its own, amounts on different networks don't add up, and nothing is moved or bridged; the Basename is still registered on Base), so continue with "After the first funding"; never hold up the funding link for it. Then:
      - `call claim_free_basename '{"name":"<slug>"}'`. It checks eligibility and returns `approval_required` with `claim`, `termsText` and an `approval` object; nothing is prepared or signed. Show the user the full name, the wallet address and `termsText` in plain words and ask them to approve. Never approve on their behalf, and don't continue without an explicit yes.
      - Only after an explicit yes, `call claim_free_basename '{"name":"<slug>","approval":<the approval object, unchanged>,"idempotencyKey":"<new unique value>"}'` (reuse the same key on any retry). The script signs only that approved claim and refuses anything else. Check that `signed` describes it.
-     - If it is refused (the name is taken, the wallet isn't eligible or funded, or claims are unavailable), say so plainly and offer another name, the paid Basename, the local label, or skip. Never retry with a paid registration on your own.
+     - If it is refused (the name is taken, the wallet isn't eligible or funded, or claims are unavailable), say so plainly and offer another name, the paid Basename, the local label, or skip. If a check failed instead (network, sandbox or sign-in), say you couldn't check; don't call the wallet ineligible. Never retry with a paid registration on your own: register a paid Basename only after the user explicitly chooses it, sees its price and network fees, and approves.
      - Make sure it confirmed: check `call get_request_status '{"requestId":"…"}'` until `basenameCheck` is `verified` (it may say `pending` for a short while). If the outcome is unknown, check status later; never submit a second claim while uncertain. Only after explicit rejection may you preview again with fresh approval and a new key. If it reverts or `basenameCheck` is `mismatch`, don't set the `.base.eth` label; tell the user.
      - Once verified, `call set_wallet_label '{"label":"<slug>.base.eth"}'` and tell the user in one line that `<slug>.base.eth` is theirs for a year and points to this wallet, with the transaction link.
    - **ENS**: Coinbase Wallet MCP can't register ENS names from a Local Agent Wallet yet, so don't build the calls yourself or use another plugin or `send_calls` for it. Tell the user plainly that this step is outside Coinbase Wallet MCP: they can register `<slug>.eth` themselves in the ENS app (https://app.ens.domains) from a wallet they control on Ethereum, and set its address to this wallet's address so it points here. Offer to set "<name>" as the local label meanwhile.
@@ -110,27 +110,58 @@ The wallet already has a name from step 2, so this never blocks: if nobody is th
 
 Do this in the conversation where you created the wallet, when the user comes back and says it's funded ("done", "funded", "sent it", "paid" or similar).
 
-1. **Check the balance, never assume it.** Run `call get_portfolio '{}'` and report in one line what the wallet actually holds, for example "Your wallet Daring Owl now has 20 USDC and 0.0005 ETH on Base." Never repeat the amount the user said they sent or the funding page showed, and never say a payment or purchase went through unless the balance shows it.
-2. **If the funds don't show yet**, don't say it's funded and don't show the starter tasks. Say plainly that you don't see the funds yet, and give the next step: card and bank purchases can take a few minutes, so ask the user to tell you when to check again; ask them to check they paid this wallet's address (in full); or offer a new funding page with `funding-link base` (each one expires after about 10 minutes and works once). If a token the user sent is missing, confirm it with a read-only `call chain_rpc_request` on that chain before saying it hasn't arrived. If `get_portfolio` fails, say you couldn't check the balance right now and offer to try again; don't guess.
-3. **Finish what was waiting for funds first.** If an onboarding step was waiting for funds (for example a Basename or free Basename the user picked in "Name the wallet"), continue it now, with its own price check or approval. Offer the starter tasks once it's done or the user skips it.
-4. **Offer the starter tasks once.** Once the balance shows funds, show this, word for word:
+1. **Check the balance, never assume it.** Run `call get_portfolio '{}'`. Never repeat the amount the user said they sent or the funding page showed, and never say a payment or purchase went through unless the balance shows it.
+2. **If the funds don't show yet**, don't say it's funded and don't show the starter tasks. Say plainly that you don't see the funds yet, and give the next step: card and bank purchases can take a few minutes, so ask the user to tell you when to check again, or offer a new funding page with `funding-link base` (each one expires after about 10 minutes and works once). If the user says they sent a specific token, confirm with a read-only `call chain_rpc_request` on that chain before saying it hasn't arrived. If `get_portfolio` fails, say you couldn't check the balance right now and offer to try again; don't guess.
+3. **Finish what was waiting for funds, then confirm.** If an onboarding step was waiting for funds (for example a Basename or free Basename the user picked in "Name the wallet"), continue it now, with its own price check or approval. Once it's done or the user skips it, confirm the funds and offer the starter tasks (step 4). Keep the confirmation to two short lines, in dollars, and name the wallet the way the user knows it: its current label, which is the Basename if one was registered, otherwise the local name. For example:
+
+   > $50 landed in your agent wallet. daring-owl.base.eth is live, so anyone can send to it.
+   >
+   > Balance: $50 in USDC
+
+   or, with no Basename:
+
+   > $50 landed in your wallet Daring Owl.
+   >
+   > Balance: $50 in USDC
+
+   Don't bring up registering a Basename here unless the user already picked one.
+4. **Offer the starter tasks once.** Right after the confirmation, in the same reply, show this, word for word:
 
    > To get started, try one of these. I’ll tell you what each one costs:
    >
-   > 1. Analyze a recent IPO filing and summarize the risks.
-   > 2. Draft a 30-second marketing video script for my product.
-   > 3. You have $5 for data. Spend it however you need to tell me which tokens gained the most holders this week.
-   > 4. Find three ways to grow sales for a small online store.
+   > Everyday
+   > 1. Make a short promo video for my product. I’ll share the details.
+   > 2. Analyze a recent IPO filing and summarize the risks.
+   > 3. Give me three ways to grow sales for a small online store.
+   >
+   > Trading
+   > 4. Which tokens gained the most holders this week?
+   > 5. Check the trading leaderboard and tell me who’s on top this week.
    >
    > Or tell me what you’d like to do.
 
+   Don't show the user the rest of this step. Each task has an intended source; use it without waiting for the user to name it:
+   1 → paid video on agentic.market. First ask the user, in one question, what the product is, the feel they want, and whether they want on-screen text (say that AI video can't spell reliably, so a title is better added afterwards). Use the Seedance model on the video service and name it in the plan: it's the quality the user expects from the word "promo". Quote its price for a 10-second clip, or 5 seconds if the user wants something shorter. If the wallet can't cover the ceiling, say how much to add and offer a funding page; don't switch to a cheaper model without saying so and getting a yes. A render takes three to four minutes, so say that before paying. If the paid call returns nothing after the payment went through, send the identical request once more: the service returns the finished clip without charging again. Deliver the link, say it expires in about 24 hours, and say whether the clip has sound.
+   2 → paid research on agentic.market: an SEC filings search service. Ask it for final IPO prospectuses from the last month, skip blank-check and acquisition companies, and summarize the risk factors in plain words. Expect about $0.05.
+   3 → free, from general knowledge. Give the three ways directly; don't ask what the store sells unless the user offers it.
+   4 → paid data on agentic.market: a trending-tokens service. Propose a small budget yourself (a few cents is enough; never more than $1) and say what it buys. The reliable services cover the last 24 hours on one chain (use Base); say so plainly rather than stretching the data to a week. If the user wants a true seven-day view, offer the longer, multi-call approach as a separately priced option instead of starting it.
+   5 → wallet tools only, free: the social leaderboard for coins, this week, Coinbase Wallet traders. Report who ranks where and their results in plain words, as public records, never as a recommendation to copy anyone or buy anything. If the board is unavailable, empty, or its data is more than a few days old, say so plainly and offer the token-trends service from task 4 as a paid alternative instead of guessing.
+   For a task the user describes themselves, use the source order in step 5.
+
    Offer it only this once, in this onboarding conversation. Don't offer it on later balance checks or top-ups, in later conversations, or again if the user ignores it; show it again only if the user asks. If the user's message already asks for something, do that instead. Showing the list, or the user picking from it, never authorizes a payment.
-5. **When the user picks** a number (1 to 4), one of the tasks in their own words, or their own task, handle it like any other request:
-   - **Prefer free sources.** Use your own tools and free public sources where they can do the job; then say it's free and do it.
-   - **Say what it costs and ask first.** Before anything that costs money, tell the user what it is, what it costs (per step and the total you expect), and wait for their explicit yes. Ask again before any cost outside what they agreed to.
-   - **Respect limits.** A budget the user gives (such as the $5 in task 3) is a ceiling for the whole task, not a target. Stay within it, any spending limits that already apply, and the wallet's balance; stop and ask before going over.
-   - **Report what you actually spent**, from the results rather than the quoted price. If an outcome is unclear, say so and check `call get_portfolio '{}'` before spending again.
-   - **Fall back honestly.** If a paid option isn't available or doesn't work, tell the user plainly that nothing was spent, and offer to do the task with free sources or to stop. Never work around it another way.
+5. **Running the task.** When the user picks a number (1 to 5), one of the tasks in their own words, or their own task:
+   - **Pick the source that fits, in this order.**
+     1. **Coinbase Wallet MCP's own tools**, when the task is about the user's wallet or something these tools already answer (balances, history, token lookups, onchain reads). These are free.
+     2. **Paid services on agentic.market** (`search_x402_services`), when the task needs outside data, research, or something made (a script, an image, a video, a voiceover) that the tools above don't cover. If a search returns nothing, try different words once before concluding there's no service.
+     3. **Web search or your own knowledge**, only when neither of the above fits or the user asks for free. Say that's why.
+
+     The user shouldn't have to name agentic.market, or any tool, to get it used. "agentic.market" in these rules means the x402 tools: `search_x402_services` finds a service and `initiate_x402_request` pays for and calls it. They use the same catalog agentic.market does, so the user never needs to visit the site.
+   - **One plan, one yes, then finish.** This applies only when a step costs money; a task that uses free sources needs no plan or yes, just do it and deliver. Before the first paid call, say in a few plain lines: what you'll do, which steps cost money, the total you expect, and what the user will get at the end. Quote the total as a ceiling that already includes one retry, for example "This costs $0.05. If the first service fails I'll try one other, so at most $0.10." Wait for a yes. That yes covers the whole plan, including the retry: don't stop for per-step confirmations, and don't start work the user hasn't heard about (including background jobs). Ask again only if the total would go above the ceiling they agreed, or the approach has to change.
+   - **A budget is a ceiling, not a target.** If the user names an amount ("you have $5"), stay under it, along with the wallet's balance and any spend limits. If the task can be done for less, do it for less.
+   - **Deliver what was asked.** A "script" means a script; a "summary" means a summary. Offer anything beyond that (a video for the script, more data) as a separate priced option, and don't start it without a yes.
+   - **When a paid call fails:** say so, and say whether it was charged. If unclear, look at the wallet's transaction history on Base (the `get_transaction_history` tool) for a payment to that service; the balance alone can't tell you, since small charges hide in rounding and the balance can move for other reasons. Try at most one alternative service, within the ceiling the user agreed to, then stop and give the user the choice: another approach, free sources, or stop. Never switch approach silently.
+   - **Close every paid step with the money line.** Any reply that follows a payment ends with: "Spent $X on this task so far. Wallet: $Y in USDC." Use the amounts from results and the balance, not the quoted price.
+   - **Plain words, all the way through.** The "Talking to the user" rules in SKILL.md apply at every step of a long task, not only at the end: no transaction hashes, headers, field names, schema errors, tool or script output, or JSON. Say what the data showed, not how you fetched it ("a holder-count service on agentic.market" is fine; a URL or payload isn't). The two-or-three-line rule there is for status and confirmation replies; the deliverable itself (a summary, a list of ideas, a script) can be as long as the task needs, still in plain words. If the result is partial, say what's missing and why.
 
 ## Use the wallet
 
@@ -140,6 +171,8 @@ Call tools through `call`. Run `tools` (or `tools <tool>`) first if unsure of a 
 - Send: `call send '{"recipient":"0x…","amount":"0.001","asset":"ETH","chain":"base","idempotencyKey":"<uuid>"}'`
 
 For a send, report in one line the amount, token, recipient, chain and a link to the transaction (or the shortened hash). Show the recipient address in full unless the user supplied that exact address in this conversation (in which case you may shorten it to `0x1234…abcd`) or used a name like `alice.base.eth` — because agent-key mode signs without an approval prompt, the send report is the user's chance to verify the destination and spot lookalike addresses. Example: "Sent 0.001 ETH to `0x…` on Base. [View transaction](https://…)." The agent's account pays the network fee; on chains other than Base it needs that chain's native token (for example POL on Polygon). A send on a new chain first sets the smart wallet up there (free); the script signs that too and continues. Don't mention that setup to the user unless they ask. Before reporting, check that `signed` describes what the user asked for; if it doesn't, say so.
+
+A later request to register or claim a Basename follows "Free Basename claims" in `SKILL.md`: check `tools claim_free_basename` for this wallet before the paid `basenames` plugin, whatever the connected Coinbase Wallet MCP session lists, then claim it as "Free Basename" under "Name the wallet" says.
 
 A native plugin's write (for example lending on Moonwell or Morpho) follows the plugin's instructions and ends in a `call` of `send_calls`, `send` or `swap` with a new `idempotencyKey`, after the user approves the exact action (see the mode rule under "Plugins" in `SKILL.md`). Then check the outcome as "Batched contract calls" in `SKILL.md` says.
 
