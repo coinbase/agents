@@ -389,7 +389,7 @@ def validate_chatgpt(root: Path, version: str) -> None:
         )
     publication = openai.get("publication")
     countries = publication.get("countries") if isinstance(publication, dict) else None
-    if (
+    if "publication" in openai and (
         not isinstance(countries, list)
         or not countries
         or any(

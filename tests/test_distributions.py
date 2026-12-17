@@ -45,7 +45,7 @@ class DistributionTests(unittest.TestCase):
         openai = manifest["extensions"]["com.openai"]
         interface = openai["interface"]
         self.assertNotIn("publication", interface)
-        self.assertEqual(openai["publication"], {"countries": ["US"]})
+        self.assertNotIn("publication", openai)
         self.assertEqual(interface["category"], "Finance")
         expected = {
             "websiteURL": "https://www.coinbase.com",
@@ -57,6 +57,15 @@ class DistributionTests(unittest.TestCase):
         }
         for field, value in expected.items():
             self.assertEqual(interface[field], value)
+
+    def test_chatgpt_accepts_optional_publication_countries(self):
+        path = self.chatgpt / "plugin.json"
+        manifest = builder.load_json(path)
+        manifest["extensions"]["com.openai"]["publication"] = {
+            "countries": ["CA", "US"]
+        }
+        path.write_text(json.dumps(manifest))
+        builder.validate_chatgpt(self.chatgpt, self.version)
 
     def test_chatgpt_rejects_invalid_publication_countries(self):
         path = self.chatgpt / "plugin.json"
@@ -70,10 +79,7 @@ class DistributionTests(unittest.TestCase):
         ):
             with self.subTest(publication=publication):
                 manifest = json.loads(json.dumps(base))
-                if publication is None:
-                    manifest["extensions"]["com.openai"].pop("publication", None)
-                else:
-                    manifest["extensions"]["com.openai"]["publication"] = publication
+                manifest["extensions"]["com.openai"]["publication"] = publication
                 path.write_text(json.dumps(manifest))
                 with self.assertRaisesRegex(ValueError, "publication\\.countries"):
                     builder.validate_chatgpt(self.chatgpt, self.version)

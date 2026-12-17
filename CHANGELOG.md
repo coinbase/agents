@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.4 — Unreleased
+
+- Remove the US-only publication restriction from the ChatGPT plugin manifest.
+- Bump the ChatGPT, portable, Claude, and Codex distributions to 0.0.4.
+
 ## 0.0.3 — Unreleased
 
 - Document how to refresh stale tool metadata in the Coinbase MCP skill.
