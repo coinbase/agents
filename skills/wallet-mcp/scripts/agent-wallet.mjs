@@ -7342,6 +7342,40 @@ var DELEGATION_PROXY = "0x7702cb554e6bFb442cb743A7dF23154544a7176C";
 var DELEGATION_VALIDATOR = "0x79A33f950b90C7d07E66950daedf868BD0cDcF96";
 var ENTRY_POINT_V06 = "0x5FF137D4b0FDCD49DcA30c7CF57E578a026d2789";
 var INITIALIZE_ABI = parseAbi(["function initialize(bytes[] owners)"]);
+var SET_IMPLEMENTATION_ABI = parseAbi([
+  "function setImplementation(address newImplementation, bytes callData, address validator, uint256 expiry, bytes signature, bool allowCrossChainReplay)"
+]);
+var SELF_PAID_SETUP_MAX_GAS = 1000000n;
+var SELF_PAID_SETUP_MAX_FEE_WEI = {
+  1: parseEther("0.002"),
+  // Ethereum, ETH
+  10: parseEther("0.0003"),
+  // OP Mainnet, ETH
+  56: parseEther("0.002"),
+  // BNB Chain, BNB
+  137: parseEther("3"),
+  // Polygon, POL
+  4663: parseEther("0.0003"),
+  // Robinhood Chain, ETH
+  8453: parseEther("0.0003"),
+  // Base, ETH
+  42161: parseEther("0.0003"),
+  // Arbitrum One, ETH
+  84532: parseEther("0.0003")
+  // Base Sepolia, ETH
+};
+var SELF_PAID_CHAIN_IDS = {
+  base: 8453n,
+  "base-sepolia": 84532n,
+  ethereum: 1n,
+  arbitrum: 42161n,
+  optimism: 10n,
+  polygon: 137n,
+  bsc: 56n,
+  "robinhood-chain": 4663n
+};
+var SELF_PAID_CHAIN_ARG_TOOLS = ["send", "send_calls", "swap"];
+var SELF_PAID_TX_KEYS = ["chainId", "from", "gas", "maxFeePerGas", "maxPriorityFeePerGas", "nonce", "to", "type", "value"];
 var ERC20_APPROVE_ABI = parseAbi(["function approve(address spender, uint256 amount)"]);
 var ERC20_APPROVE_SELECTOR = "0x095ea7b3";
 var SMART_WALLET_EXECUTE_ABI = parseAbi([
@@ -7527,8 +7561,8 @@ var SRC_MAX = 64;
 function cappedSrc(src) {
   return typeof src === "string" && src ? [...src].slice(0, SRC_MAX).join("") : void 0;
 }
-function saveSession({ base, address: address2, access, src }) {
-  writeSecret("state", JSON.stringify({ base, address: address2, access, src: cappedSrc(src) }));
+function saveSession({ base, address: address2, access, accessExpiresAt, src }) {
+  writeSecret("state", JSON.stringify({ base, address: address2, access, accessExpiresAt, src: cappedSrc(src) }));
 }
 function serverURL(session, path) {
   const url = new URL(path, session.base);
@@ -7546,6 +7580,7 @@ function loadSession() {
   const base = checkedBase(process.env.WALLET_MCP_BASE || session.base);
   if (base !== session.base) {
     delete session.access;
+    delete session.accessExpiresAt;
   }
   session.base = base;
   return session;
@@ -7789,6 +7824,11 @@ async function login(session, key, { buyHandoff = false, walletLabel } = {}) {
   }
   const tokens = await postJSON(serverURL(session, "/byok/verify"), body, "Login");
   session.access = tokens.access_token;
+  if (Number.isFinite(tokens.expires_in) && tokens.expires_in > 0) {
+    session.accessExpiresAt = Date.now() + tokens.expires_in * 1e3;
+  } else {
+    delete session.accessExpiresAt;
+  }
   try {
     saveSession(session);
   } catch {
@@ -7885,6 +7925,11 @@ async function mcpRequest(session, key, method, params, label, { allowRelogin = 
     await loginAndSetUp(session, key);
     return mcpRequest(session, key, method, params, label, { allowRelogin: false });
   }
+  if (res.status === 401) {
+    const err = new Fail(`${label} failed: the sign-in expired (HTTP 401).`);
+    err.status = 401;
+    throw err;
+  }
   let text;
   try {
     text = await res.text();
@@ -7917,6 +7962,13 @@ async function mcpRequest(session, key, method, params, label, { allowRelogin = 
     throw retryableFail(`${label}: Coinbase Wallet MCP's response had no result.`);
   }
   return rpc.result;
+}
+var ACCESS_REFRESH_MARGIN_MS = 5 * 60 * 1e3;
+async function ensureFreshSession(session, key) {
+  const fresh = session.access && Number.isFinite(session.accessExpiresAt) && session.accessExpiresAt - Date.now() > ACCESS_REFRESH_MARGIN_MS;
+  if (!fresh) {
+    await loginAndSetUp(session, key);
+  }
 }
 async function callTool(session, key, name, args, opts) {
   const res = await mcpRequest(session, key, "tools/call", { name, arguments: args }, name, opts);
@@ -7985,6 +8037,110 @@ function eip7702Hashes(payload, address2) {
       )
     )
   };
+}
+function selfPaidChainId(tool, toolArgs) {
+  if (tool === void 0 || tool === "perps_deposit" || tool === "predictions_deposit" || tool === "claim_free_basename") {
+    return BASE_CHAIN_ID;
+  }
+  const chain = typeof toolArgs?.chain === "string" ? toolArgs.chain.trim().toLowerCase() : "";
+  if (SELF_PAID_CHAIN_ARG_TOOLS.includes(tool) && Object.hasOwn(SELF_PAID_CHAIN_IDS, chain)) {
+    return SELF_PAID_CHAIN_IDS[chain];
+  }
+  fail(`A paid smart-wallet setup on ${tool} needs a chain this script knows; refusing to sign.`);
+}
+var signedPaidSetupChains = /* @__PURE__ */ new Set();
+function claimPaidSetup(chainId) {
+  if (signedPaidSetupChains.has(chainId)) {
+    fail(`A paid smart-wallet setup was already signed on chain ${chainId} in this command; refusing to sign another.`);
+  }
+  signedPaidSetupChains.add(chainId);
+}
+function selfPaidSetup(payload, address2, expectedChainId) {
+  if (!isPlainObject(payload) || !isPlainObject(payload.transaction)) {
+    fail("Smart-wallet setup has no transaction; refusing to sign.");
+  }
+  const hashes = eip7702Hashes(payload, address2);
+  const t = payload.transaction;
+  const keys = Object.keys(t).sort();
+  if (keys.length !== SELF_PAID_TX_KEYS.length || keys.some((k, i) => k !== SELF_PAID_TX_KEYS[i])) {
+    fail("Smart-wallet setup transaction has unexpected fields; refusing to sign.");
+  }
+  const chainId = parsePositiveChainId(payload.chainId);
+  const nonce = parseUint256(t.nonce);
+  const gas = parseUint256(t.gas);
+  const maxFeePerGas = parseUint256(t.maxFeePerGas);
+  const maxPriorityFeePerGas = parseUint256(t.maxPriorityFeePerGas);
+  if (chainId === null || nonce === null || gas === null || maxFeePerGas === null || maxPriorityFeePerGas === null) {
+    fail("Smart-wallet setup transaction has malformed numbers; refusing to sign.");
+  }
+  if (chainId !== expectedChainId) {
+    fail("Smart-wallet setup is not on the chain this call asked for; refusing to sign.");
+  }
+  if (t.type !== "eip7702" || parsePositiveChainId(t.chainId) !== chainId) {
+    fail("Smart-wallet setup transaction is not an EIP-7702 transaction on this chain; refusing to sign.");
+  }
+  if (!isHexAddress(t.from) || !isHexAddress(t.to) || !isAddressEqual(t.from, address2) || !isAddressEqual(t.to, address2)) {
+    fail("Smart-wallet setup transaction is not from this address to itself; refusing to sign.");
+  }
+  if (parseUint256(t.value) !== 0n) {
+    fail("Smart-wallet setup transaction sends value; refusing to sign.");
+  }
+  if (parseUint256(payload.authorization.nonce) !== nonce + 1n) {
+    fail("Smart-wallet setup authorization nonce is not the transaction nonce + 1; refusing to sign.");
+  }
+  const cap = SELF_PAID_SETUP_MAX_FEE_WEI[chainId.toString()];
+  if (gas <= 0n || gas > SELF_PAID_SETUP_MAX_GAS || maxFeePerGas <= 0n || maxPriorityFeePerGas > maxFeePerGas) {
+    fail("Smart-wallet setup transaction has out-of-range gas or fees; refusing to sign.");
+  }
+  if (cap === void 0 || gas * maxFeePerGas > cap) {
+    fail("Smart-wallet setup transaction's network fee is above this script's cap for the chain; refusing to sign.");
+  }
+  return { hashes, tx: { chainId, nonce, gas, maxFeePerGas, maxPriorityFeePerGas } };
+}
+async function signSelfPaidSetup(payload, address2, key, hashes, tx) {
+  const authSig = await sign({ hash: hashes.authorization, privateKey: key, to: "object" });
+  const implSig = await sign({ hash: hashes.set_implementation, privateKey: key, to: "hex" });
+  const { setImplementation, authorization } = payload;
+  const fields = {
+    type: "eip7702",
+    chainId: Number(tx.chainId),
+    nonce: Number(tx.nonce),
+    gas: tx.gas,
+    maxFeePerGas: tx.maxFeePerGas,
+    maxPriorityFeePerGas: tx.maxPriorityFeePerGas,
+    to: address2,
+    value: 0n,
+    data: encodeFunctionData({
+      abi: SET_IMPLEMENTATION_ABI,
+      functionName: "setImplementation",
+      args: [
+        setImplementation.newImplementation,
+        setImplementation.callData,
+        setImplementation.validator,
+        BigInt(setImplementation.expiry),
+        implSig,
+        false
+      ]
+    }),
+    accessList: [],
+    authorizationList: [
+      {
+        address: DELEGATION_PROXY,
+        chainId: Number(tx.chainId),
+        nonce: Number(BigInt(authorization.nonce)),
+        r: authSig.r,
+        s: authSig.s,
+        yParity: authSig.yParity
+      }
+    ]
+  };
+  const txSig = await sign({ hash: keccak256(serializeTransaction(fields)), privateKey: key, to: "object" });
+  return [
+    {
+      purpose: "transaction",
+      signature: serializeTransaction(fields, { r: txSig.r, s: txSig.s, yParity: txSig.yParity })
+    }
+  ];
 }
 var BASE_CHAIN_ID = 8453n;
 var BASE_USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
@@ -8713,7 +8869,8 @@ function verifyListedHashes(request, hashes) {
     }
   }
 }
-var USER_OP_KINDS = ["eip7702_delegation", "user_operation_v06"];
+var SETUP_KINDS = ["eip7702_delegation", "eip7702_self_paid_delegation"];
+var USER_OP_KINDS = [...SETUP_KINDS, "user_operation_v06"];
 var EIP712_KINDS = ["eip712"];
 var SIGN_KINDS = ["eip712", "personal_sign"];
 var SIGNING_TOOLS = {
@@ -8749,7 +8906,7 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
   let result = initialResult;
   let signedPrimaryActions = 0;
   for (let round = 0; round < MAX_SIGNING_ROUNDS && result.signature_required; round++) {
-    if (setupOnly && result.kind !== "eip7702_delegation") {
+    if (setupOnly && !SETUP_KINDS.includes(result.kind)) {
       fail("Login setup may only sign EIP-7702 delegation; refusing to sign.");
     }
     const policy = !setupOnly && Object.hasOwn(SIGNING_TOOLS, tool) ? SIGNING_TOOLS[tool] : null;
@@ -8774,17 +8931,23 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
         signedPrimaryActions++;
       }
     }
-    const hashes = hashesToSign(result, session.address, tool, toolArgs);
+    const setup = result.kind === "eip7702_self_paid_delegation" ? selfPaidSetup(result.payload, session.address, selfPaidChainId(tool, toolArgs)) : null;
+    const hashes = setup ? setup.hashes : hashesToSign(result, session.address, tool, toolArgs);
     verifyListedHashes(result, hashes);
     policy?.preSign?.(result, session.address, toolArgs);
-    const signatures = [];
-    for (const [purpose, hash2] of Object.entries(hashes)) {
-      signatures.push({
-        purpose,
-        signature: await sign({ hash: hash2, privateKey: key, to: "hex" })
-      });
+    let signatures = [];
+    if (setup) {
+      claimPaidSetup(setup.tx.chainId);
+      signatures = await signSelfPaidSetup(result.payload, session.address, key, hashes, setup.tx);
+    } else {
+      for (const [purpose, hash2] of Object.entries(hashes)) {
+        signatures.push({
+          purpose,
+          signature: await sign({ hash: hash2, privateKey: key, to: "hex" })
+        });
+      }
     }
-    if (result.kind === "eip7702_delegation") {
+    if (SETUP_KINDS.includes(result.kind)) {
       smartWalletSetUp.push(result.payload.chain);
     }
     signed.push(result.summary?.text);
@@ -8795,9 +8958,17 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
         key,
         "submit_signature",
         { requestId, signatures, wait: true },
-        { allowRelogin: !setupOnly }
+        // Never sign in again here: the request belongs to this session, and a new one can't submit it.
+        { allowRelogin: false }
       );
     } catch (err) {
+      if (err?.status === 401 && !setupOnly) {
+        const next = idempotencyKey ? "The pending request expires in about a minute: wait a minute, then run the same command again with the same idempotencyKey (the script signs in again first). Do not use a new idempotencyKey." : lostReplyHint(tool).text;
+        throw new Fail(
+          `The sign-in expired before submit_signature, so this signature was not submitted. ${next}`,
+          { requestId, ...idempotencyKey ? { idempotencyKey } : {} }
+        );
+      }
       const msg = err instanceof Fail ? err.message : `Unexpected error: ${err.message}`;
       const lost = Boolean(err?.retryable) && !setupOnly ? lostReplyHint(tool) : null;
       const wrapped = new Fail(lost ? `${msg} ${lost.text}` : msg, {
@@ -9007,6 +9178,9 @@ async function call(tool, argsJSON) {
   return runTool(session, key, tool, args);
 }
 async function runTool(session, key, tool, args) {
+  if (Object.hasOwn(SIGNING_TOOLS, tool)) {
+    await ensureFreshSession(session, key);
+  }
   const initial = await callTool(session, key, tool, args);
   if (!args.idempotencyKey && initial.error && /idempotencyKey/i.test(JSON.stringify(initial))) {
     fail(
