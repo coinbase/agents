@@ -6243,6 +6243,45 @@ function getTransactionType(transaction) {
   throw new InvalidSerializableTransactionError({ transaction });
 }
 
+// node_modules/viem/_esm/utils/ens/namehash.js
+init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
+init_concat();
+init_toBytes();
+init_toHex();
+init_keccak256();
+
+// node_modules/viem/_esm/utils/ens/encodedLabelToLabelhash.js
+init_define_ALLOWED_HOSTS();
+init_define_FUNDING_ORIGINS();
+init_isHex();
+function encodedLabelToLabelhash(label) {
+  if (label.length !== 66)
+    return null;
+  if (label.indexOf("[") !== 0)
+    return null;
+  if (label.indexOf("]") !== 65)
+    return null;
+  const hash2 = `0x${label.slice(1, 65)}`;
+  if (!isHex(hash2))
+    return null;
+  return hash2;
+}
+
+// node_modules/viem/_esm/utils/ens/namehash.js
+function namehash(name) {
+  let result = new Uint8Array(32).fill(0);
+  if (!name)
+    return bytesToHex(result);
+  const labels = name.split(".");
+  for (let i = labels.length - 1; i >= 0; i -= 1) {
+    const hashFromEncodedLabel = encodedLabelToLabelhash(labels[i]);
+    const hashed = hashFromEncodedLabel ? toBytes(hashFromEncodedLabel) : keccak256(stringToBytes(labels[i]), "bytes");
+    result = keccak256(concat([result, hashed]), "bytes");
+  }
+  return bytesToHex(result);
+}
+
 // node_modules/viem/_esm/utils/index.js
 init_define_ALLOWED_HOSTS();
 init_define_FUNDING_ORIGINS();
@@ -6923,6 +6962,7 @@ function serializeSignature({ r, s, to = "hex", v, yParity }) {
 }
 
 // node_modules/viem/_esm/index.js
+init_decodeAbiParameters();
 init_decodeFunctionData();
 init_encodeAbiParameters();
 init_encodeFunctionData();
@@ -7616,11 +7656,11 @@ async function proxyFetch(url, { method = "GET", headers = {}, body } = {}) {
   return httpsOverSocket(socket, target, { method, headers, body });
 }
 var RERUN_HINT = "Wait a minute, then run the same command again, with the same idempotencyKey if it had one.";
-var UNKNOWN_OUTCOME_HINT = "Its outcome is unknown: it may have been submitted. Check get_request_status with this requestId, then run the same command again with the same idempotencyKey: within 24 hours Wallet MCP returns the pending request, the next one or the result, and never runs the operation twice. Do not use a new idempotencyKey. After 24 hours the key expires: check the wallet's recent transactions before acting again.";
+var UNKNOWN_OUTCOME_HINT = "Its outcome is unknown: it may have been submitted. Check get_request_status with this requestId, then run the same command again with the same idempotencyKey: within 24 hours Coinbase Wallet MCP returns the pending request, the next one or the result, and never runs the operation twice. Do not use a new idempotencyKey. After 24 hours the key expires: check the wallet's recent transactions before acting again.";
 var UNKNOWN_X402_HINT = "Its outcome is unknown: the payment may have been sent. Do not run initiate_x402_request again for the same purchase, which can pay twice: wait a minute, check the wallet's recent transactions, and ask the user first.";
 var UNKNOWN_PERPS_HINT = "Its outcome is unknown: Hyperliquid may have run the action. Check the account (positions, account summary, resting orders) before running the tool again: a new call prepares a new action, so it can run twice.";
-var NOTHING_SENT_HINT = "Wallet MCP sends nothing for this tool itself (it returns the signed result for you), so nothing was sent: run the same command again.";
-var UNKNOWN_DEFAULT_HINT = "Its outcome is unknown: Wallet MCP may have run it. Check the wallet before running the tool again.";
+var NOTHING_SENT_HINT = "Coinbase Wallet MCP sends nothing for this tool itself (it returns the signed result for you), so nothing was sent: run the same command again.";
+var UNKNOWN_DEFAULT_HINT = "Its outcome is unknown: Coinbase Wallet MCP may have run it. Check the wallet before running the tool again.";
 var LOST_REPLY_HINTS = {
   userOp: { unknown: true, text: UNKNOWN_OUTCOME_HINT },
   x402: { unknown: true, text: UNKNOWN_X402_HINT },
@@ -7860,7 +7900,7 @@ async function mcpRequest(session, key, method, params, label, { allowRelogin = 
   if (res.headers.get("content-type")?.includes("text/event-stream")) {
     const dataLine = text.split("\n").findLast((line) => line.startsWith("data:"));
     if (!dataLine) {
-      throw retryableFail(`${label}: Wallet MCP's response ended before its result.`);
+      throw retryableFail(`${label}: Coinbase Wallet MCP's response ended before its result.`);
     }
     text = dataLine.slice(5);
   }
@@ -7868,13 +7908,13 @@ async function mcpRequest(session, key, method, params, label, { allowRelogin = 
   try {
     rpc = JSON.parse(text);
   } catch {
-    throw retryableFail(`${label}: Wallet MCP's response was cut off or not valid JSON.`);
+    throw retryableFail(`${label}: Coinbase Wallet MCP's response was cut off or not valid JSON.`);
   }
   if (rpc?.error) {
     fail(`${label}: ${rpc.error.message}`);
   }
   if (rpc === null || typeof rpc !== "object" || rpc.result === null || typeof rpc.result !== "object") {
-    throw retryableFail(`${label}: Wallet MCP's response had no result.`);
+    throw retryableFail(`${label}: Coinbase Wallet MCP's response had no result.`);
   }
   return rpc.result;
 }
@@ -8045,6 +8085,14 @@ function checkUserOpCalls(callData, address2, tool, chainId, toolArgs) {
     checkPredictionsDepositCalls(calls, chainId, toolArgs);
     return;
   }
+  if (tool === "claim_free_basename") {
+    const batch = encodeFunctionData({ abi: SMART_WALLET_EXECUTE_ABI, functionName: "executeBatch", args: [calls] }).toLowerCase();
+    if (callData.toLowerCase() !== batch && callData.toLowerCase() !== batch + BASENAME_ATTRIBUTION) {
+      fail("Unexpected Basename batch encoding or attribution; refusing to sign.");
+    }
+    checkBasenameClaimCalls(calls, address2, chainId, toolArgs);
+    return;
+  }
   if (tool !== "swap") {
     return;
   }
@@ -8057,6 +8105,83 @@ function checkUserOpCalls(callData, address2, tool, chainId, toolArgs) {
     if (!spender || !isAddressEqual(spender, router.target) || call2.value !== 0n) {
       fail("Swap has a call before the swap call that is not an approval of its own router; refusing to sign.");
     }
+  }
+}
+var BASENAME_ATTRIBUTION = "62635f6d6e6970070080218021802180218021802180218021";
+var BASENAME_PAYMASTER = "0x2faeb0760d4230ef2ac21496bb4f0b47d634fd4c";
+var BASENAME_DISCOUNT_KEY = "0x31a45e818734635b36e2fc92dd8be0a4db88508e132a7510836afc78ea5fc456";
+var BASENAME_CONTROLLER = "0xa7d2607c6BD39Ae9521e514026CBB078405Ab322";
+var BASENAME_RESOLVER = "0x426fA03fB86E510d0Dd9F70335Cf102a98b10875";
+var BASENAME_REVERSE_REGISTRAR = "0x0000000000D8e504002cC26E3Ec46D81971C1664";
+var BASENAME_CLAIM_SECONDS = 31536001n;
+var BASENAME_COIN_TYPES = [60n, 2147492101n];
+var BASENAME_LABEL = /^[a-z0-9]([a-z0-9-]{1,61})[a-z0-9]$/;
+var BASENAME_CONTROLLER_ABI = parseAbi([
+  "struct RegisterRequest { string name; address owner; uint256 duration; address resolver; bytes[] data; bool reverseRecord; uint256[] coinTypes; uint256 signatureExpiry; bytes signature; }",
+  "function discountedRegister(RegisterRequest request, bytes32 discountKey, bytes validationData)"
+]);
+var BASENAME_RESOLVER_ABI = parseAbi([
+  "function setAddr(bytes32 node, uint256 coinType, bytes a)",
+  "function setName(bytes32 node, string newName)"
+]);
+var BASENAME_REVERSE_ABI = parseAbi(["function setName(string name)"]);
+function basenameLabel(name) {
+  const label = typeof name === "string" ? name.trim().replace(/\.base\.eth$/, "") : "";
+  return BASENAME_LABEL.test(label) && label.slice(2, 4) !== "--" ? label : null;
+}
+function checkBasenameApproval(request, address2, toolArgs) {
+  const approval = toolArgs?.approval;
+  const label = basenameLabel(toolArgs?.name);
+  if (!label || !isPlainObject(approval) || approval.name !== `${label}.base.eth` || typeof approval.wallet !== "string" || !isAddress(approval.wallet) || !isAddressEqual(approval.wallet, address2) || typeof approval.terms !== "string" || !approval.terms) {
+    fail("claim_free_basename needs the user's explicit approval of this name, wallet and terms; nothing was signed.");
+  }
+  const claim = request.payload?.basename;
+  if (!isPlainObject(claim) || claim.name !== approval.name || typeof claim.owner !== "string" || !isAddress(claim.owner) || !isAddressEqual(claim.owner, address2) || claim.terms !== approval.terms || claim.durationSeconds !== Number(BASENAME_CLAIM_SECONDS)) {
+    fail("The Basename claim does not match what the user approved; refusing to sign.");
+  }
+}
+function checkBasenameClaimCalls(calls, address2, chainId, toolArgs) {
+  const label = basenameLabel(toolArgs?.name);
+  const refuse = () => fail("Operation is not exactly the approved free Basename claim for this wallet; refusing to sign.");
+  if (!label || chainId !== BASE_CHAIN_ID || calls.length !== 2) {
+    refuse();
+  }
+  const name = `${label}.base.eth`;
+  const [register, primary] = calls;
+  if (!isAddressEqual(register.target, BASENAME_CONTROLLER) || register.value !== 0n || !isAddressEqual(primary.target, BASENAME_REVERSE_REGISTRAR) || primary.value !== 0n) {
+    refuse();
+  }
+  let decoded;
+  let setName;
+  try {
+    decoded = decodeFunctionData({ abi: BASENAME_CONTROLLER_ABI, data: register.data });
+    setName = decodeFunctionData({ abi: BASENAME_REVERSE_ABI, data: primary.data });
+  } catch {
+    refuse();
+  }
+  if (decoded.functionName !== "discountedRegister" || encodeFunctionData({ abi: BASENAME_CONTROLLER_ABI, functionName: "discountedRegister", args: decoded.args }).toLowerCase() !== register.data.toLowerCase() || encodeFunctionData({ abi: BASENAME_REVERSE_ABI, functionName: "setName", args: setName.args }).toLowerCase() !== primary.data.toLowerCase() || setName.args[0] !== name) {
+    refuse();
+  }
+  const [request, discountKey, validationData] = decoded.args;
+  const node = namehash(name);
+  const records = [
+    ...BASENAME_COIN_TYPES.map(
+      (coinType) => encodeFunctionData({ abi: BASENAME_RESOLVER_ABI, functionName: "setAddr", args: [node, coinType, address2.toLowerCase()] })
+    ),
+    encodeFunctionData({ abi: BASENAME_RESOLVER_ABI, functionName: "setName", args: [node, name] })
+  ];
+  if (discountKey.toLowerCase() !== BASENAME_DISCOUNT_KEY || request.name !== label || !isAddressEqual(request.owner, address2) || request.duration !== BASENAME_CLAIM_SECONDS || !isAddressEqual(request.resolver, BASENAME_RESOLVER) || request.reverseRecord !== true || request.coinTypes.length !== 0 || request.signatureExpiry !== 0n || request.signature !== "0x" || request.data.length !== records.length || request.data.some((record, i) => record.toLowerCase() !== records[i].toLowerCase())) {
+    refuse();
+  }
+  let envelope;
+  try {
+    envelope = decodeAbiParameters(parseAbiParameters("address claimer, uint64 expiry, bytes signature"), validationData);
+  } catch {
+    refuse();
+  }
+  const [claimer, expiry, signature] = envelope;
+  if (!isAddressEqual(claimer, address2) || expiry <= BigInt(Math.floor(Date.now() / 1e3)) || hexToBytes(signature).length !== 65 || encodeAbiParameters(parseAbiParameters("address, uint64, bytes"), envelope).toLowerCase() !== validationData.toLowerCase()) {
+    refuse();
   }
 }
 function userOpHashes(payload, address2, tool, toolArgs) {
@@ -8072,6 +8197,12 @@ function userOpHashes(payload, address2, tool, toolArgs) {
     fail("Operation uses an unknown EntryPoint; refusing to sign.");
   }
   checkUserOpCalls(userOp.callData, address2, tool, chainId, toolArgs);
+  if (tool === "claim_free_basename") {
+    const paymaster = (userOp.paymasterAndData || "0x").slice(0, 42);
+    if (paymaster.length !== 42 || !isAddress(paymaster) || !isAddressEqual(paymaster, BASENAME_PAYMASTER) || (userOp.initCode || "0x") !== "0x") {
+      fail("The free Basename claim is not sponsored by the approved paymaster; refusing to sign a claim this wallet would pay for.");
+    }
+  }
   return {
     hash: getUserOperationHash({
       chainId: Number(BigInt(payload.chainId)),
@@ -8319,7 +8450,7 @@ function personalSignHashes(payload, tool, toolArgs) {
     fail("personal_sign payload is missing message; refusing to sign.");
   }
   if (tool !== "sign") {
-    fail(`Wallet MCP asked for an unexpected personal_sign signature on ${tool}. Nothing was signed.`);
+    fail(`Coinbase Wallet MCP asked for an unexpected personal_sign signature on ${tool}. Nothing was signed.`);
   }
   if (normalizeSignType(toolArgs?.type) !== "personal_sign" || typeof toolArgs?.data?.message !== "string" || payload.message !== toolArgs.data.message) {
     fail("personal_sign message does not match the caller's sign arguments; refusing to sign.");
@@ -8527,7 +8658,7 @@ function verifySignEip712(norm, toolArgs) {
   }
   const expected = normalizeAndHashTypedData(toolArgs.data);
   if (norm.hash.toLowerCase() !== expected.hash.toLowerCase() || norm.primaryType !== expected.primaryType) {
-    fail("Wallet MCP returned different typedData than the caller passed to sign; refusing to sign.");
+    fail("Coinbase Wallet MCP returned different typedData than the caller passed to sign; refusing to sign.");
   }
 }
 function eip712Hashes(payload, sessionAddress, tool, toolArgs) {
@@ -8541,7 +8672,7 @@ function eip712Hashes(payload, sessionAddress, tool, toolArgs) {
   } else if (tool.startsWith("predictions_")) {
     verifyPredictionsEip712(norm, sessionAddress, tool, toolArgs);
   } else {
-    fail(`Wallet MCP asked for an unexpected eip712 signature on ${tool}. Nothing was signed.`);
+    fail(`Coinbase Wallet MCP asked for an unexpected eip712 signature on ${tool}. Nothing was signed.`);
   }
   return { hash: norm.hash };
 }
@@ -8562,22 +8693,22 @@ function hashesToSign(request, address2, tool, toolArgs) {
 }
 function verifyListedHashes(request, hashes) {
   if (!Array.isArray(request.hashes)) {
-    fail("Wallet MCP returned missing or malformed hashes; refusing to sign.");
+    fail("Coinbase Wallet MCP returned missing or malformed hashes; refusing to sign.");
   }
   const expectedPurposes = Object.keys(hashes);
   if (request.hashes.length !== expectedPurposes.length) {
-    fail("Wallet MCP returned an unexpected number of hashes; refusing to sign.");
+    fail("Coinbase Wallet MCP returned an unexpected number of hashes; refusing to sign.");
   }
   const seen = /* @__PURE__ */ new Set();
   for (const entry of request.hashes) {
     if (!entry || typeof entry.purpose !== "string" || typeof entry.hash !== "string" || seen.has(entry.purpose) || !Object.hasOwn(hashes, entry.purpose)) {
-      fail(`Wallet MCP returned an unexpected hash entry (${entry?.purpose ?? "unknown"}); refusing to sign.`);
+      fail(`Coinbase Wallet MCP returned an unexpected hash entry (${entry?.purpose ?? "unknown"}); refusing to sign.`);
     }
     seen.add(entry.purpose);
     const recomputed = hashes[entry.purpose];
     if (recomputed.toLowerCase() !== entry.hash.toLowerCase()) {
       fail(
-        `Recomputed ${entry.purpose} hash (${recomputed}) does not match Wallet MCP's hash (${entry.hash}); refusing to sign.`
+        `Recomputed ${entry.purpose} hash (${recomputed}) does not match Coinbase Wallet MCP's hash (${entry.hash}); refusing to sign.`
       );
     }
   }
@@ -8602,7 +8733,14 @@ var SIGNING_TOOLS = {
   predictions_deposit: { kinds: USER_OP_KINDS, singleKind: "user_operation_v06", lostReply: "userOp" },
   predictions_place_order: { kinds: EIP712_KINDS, singlePrimaryType: "TypedDataSign", lostReply: "none" },
   predictions_withdraw: { kinds: EIP712_KINDS, singlePrimaryType: "Batch", lostReply: "none" },
-  predictions_redeem: { kinds: EIP712_KINDS, lostReply: "none" }
+  predictions_redeem: { kinds: EIP712_KINDS, lostReply: "none" },
+  claim_free_basename: {
+    kinds: ["user_operation_v06"],
+    singleKind: "user_operation_v06",
+    maxRounds: 1,
+    lostReply: "userOp",
+    preSign: checkBasenameApproval
+  }
 };
 var MAX_SIGNING_ROUNDS = 6;
 async function signRequests(session, key, initialResult, { setupOnly = false, idempotencyKey, tool, toolArgs } = {}) {
@@ -8614,13 +8752,13 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
     if (setupOnly && result.kind !== "eip7702_delegation") {
       fail("Login setup may only sign EIP-7702 delegation; refusing to sign.");
     }
+    const policy = !setupOnly && Object.hasOwn(SIGNING_TOOLS, tool) ? SIGNING_TOOLS[tool] : null;
     if (!setupOnly) {
-      const policy = Object.hasOwn(SIGNING_TOOLS, tool) ? SIGNING_TOOLS[tool] : null;
       if (!policy) {
-        fail(`Wallet MCP asked for a signature on ${tool}, which is not a write this script signs for. Nothing was signed.`);
+        fail(`Coinbase Wallet MCP asked for a signature on ${tool}, which is not a write this script signs for. Nothing was signed.`);
       }
       if (!policy.kinds.includes(result.kind)) {
-        fail(`Wallet MCP asked for an unexpected ${result.kind} signature on ${tool}. Nothing was signed.`);
+        fail(`Coinbase Wallet MCP asked for an unexpected ${result.kind} signature on ${tool}. Nothing was signed.`);
       }
       if (policy.maxRounds !== void 0 && round >= policy.maxRounds) {
         fail(
@@ -8638,6 +8776,7 @@ async function signRequests(session, key, initialResult, { setupOnly = false, id
     }
     const hashes = hashesToSign(result, session.address, tool, toolArgs);
     verifyListedHashes(result, hashes);
+    policy?.preSign?.(result, session.address, toolArgs);
     const signatures = [];
     for (const [purpose, hash2] of Object.entries(hashes)) {
       signatures.push({
@@ -8898,7 +9037,7 @@ async function fundingLink(rawChain = "base") {
     fund = await runTool(session, key, "fund", { amount: FUNDING_FALLBACK_ETH, asset: "ETH", chain });
     page = payQrPage(session, fund.result, chain);
   }
-  const open = page ? await openInBrowser(page.url) : { opened: false, reason: "Wallet MCP returned no funding page." };
+  const open = page ? await openInBrowser(page.url) : { opened: false, reason: "Coinbase Wallet MCP returned no funding page." };
   return {
     ...fund ?? {},
     ok: Boolean(fund?.ok || page),

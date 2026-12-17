@@ -3,7 +3,7 @@
 ## 0.0.3 — Unreleased
 
 - Document how to refresh stale tool metadata in the Coinbase MCP skill.
-
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `5cff5b3da037` (version 0.4.24 to 0.4.27).
 - Document international single-leg options discovery, quotes, valuation, and eligible orders in the Coinbase MCP skill. Omit the workflow from Claude and ChatGPT packages.
 
 - Add the Aave v3 plugin (`skills/wallet-mcp/plugins/aave.md`, v0.1.0) for 100% onchain supply, borrow, repay, withdraw, and health checks across Base, Ethereum, Arbitrum, Optimism, and Polygon via `chain_rpc_request` and `send_calls`.
