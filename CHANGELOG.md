@@ -2,6 +2,7 @@
 
 ## 0.0.3 — Unreleased
 
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `78ccea9667fc` (version 0.4.31 to 0.4.32).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `3924e624dd35` (version 0.4.29 to 0.4.31).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `1544e4790024` (version 0.4.27 to 0.4.29).
 - Document how to refresh stale tool metadata in the Coinbase MCP skill.
