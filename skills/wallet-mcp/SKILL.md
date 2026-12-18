@@ -1,7 +1,7 @@
 ---
 name: wallet-mcp
-version: 0.4.33
-description: "Coinbase Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Coinbase Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Coinbase Wallet MCP server is not connected."
+version: 0.4.35
+description: "Coinbase Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Coinbase Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user explicitly asks for the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Coinbase Wallet MCP server is not connected."
 ---
 
 # Coinbase Wallet MCP
@@ -11,30 +11,13 @@ description: "Coinbase Wallet MCP gives your AI assistant access to a Coinbase W
 
 The Coinbase Wallet MCP server's tool descriptions are the source of truth. This skill tells you how the tools fit together. If this file and a live tool description disagree, follow the tool description. The tools you see in `tools/list` are the ones you can use in this session: the server hides tools that don't apply to the session's mode, that aren't enabled for the user, or that are turned off. Never call a tool that isn't listed, and never promise a capability the session doesn't advertise. The one exception is `claim_free_basename`: a Coinbase Wallet MCP (OAuth) session may list it as informational only. That session can't run it, and the listing says nothing about whether a Local Agent Wallet exists, has the tool or is eligible; follow [Free Basename claims](#free-basename-claims). **One explicit exception to "follow the tool description":** `claim_free_basename`'s description and its preview `message` tell you to show the user the name, wallet and terms and ask them to approve. In the Local Agent Wallet onboarding free Basename flow ("Free Basename" under "Name the wallet" in [references/agent-key-mode.md](./references/agent-key-mode.md)), the user's pick of the free Basename option that showed the terms **is** the explicit yes the tool asks for. Do not ask again after funding, even though the preview `message` says to ask, as long as the preview matches the terms checklist there. Everywhere else, including a standalone Basename request, follow the tool: ask and wait for an explicit yes.
 
-## Local Agent Wallet needs the full skill install
-
-Local Agent Wallet actions (finding, using or creating a Local Agent Wallet, and claiming a free Basename for it) run through files installed with this skill. Having only this `SKILL.md`, or only a Coinbase Wallet MCP (OAuth) connection, isn't enough.
-
-**Installation check.** Before any Local Agent Wallet discovery or claim, and when the harness can run commands, check that both of these exist in the installed skill directory (the directory this `SKILL.md` is in):
-
-- `scripts/agent-wallet.mjs`
-- `references/agent-key-mode.md`
-
-If either is missing:
-
-- Tell the user the wallet-mcp skill is only partly installed, so you can't look for or use a Local Agent Wallet yet.
-- Give them this command to run themselves: `npx skills add coinbase/agents --skill wallet-mcp`. Then pause until they confirm it finished, and check both files again before you resume.
-- A missing file doesn't mean there is no Local Agent Wallet, and doesn't mean the wallet isn't eligible for a free Basename. Say you couldn't check.
-- Don't install, download or run the helper yourself, don't ask the user to paste the script, don't add, remove or change a connection, don't create a wallet, and don't fall back to a paid registration.
-
-The URL and paste fallbacks in [Loading referenced files](#loading-referenced-files) are for documentation. They don't stand in for these two files when you run a Local Agent Wallet action on this machine. Everything else, including ordinary use of a connected Coinbase Wallet MCP session and its plugins, doesn't need this check.
-
 ## Detection
 
-When Coinbase Wallet MCP is connected, the harness exposes its tools (for example `get_wallets`, `get_portfolio`, `send`). If no Coinbase Wallet MCP tool is callable, the server isn't installed. Then:
+When Coinbase Wallet MCP is connected and signed in, the harness exposes its tools (for example `get_wallets`, `get_portfolio`, `send`). If no Coinbase Wallet MCP tool is callable, either the server hasn't been added, or it has been added but the user hasn't signed in yet: web chat connectors (such as ChatGPT or claude.ai) show no tools until the sign-in is done. Don't tell the user the server isn't installed when it may only be signed out. Then:
 
-- If the user wants the agent to have **its own wallet** (Local Agent Wallet — for example "create a wallet with a brand new private key", "set up a wallet for this agent"), and the harness can run commands, read [references/agent-key-mode.md](./references/agent-key-mode.md) yourself and run the wallet creation flow directly in the main conversation (do not delegate it to a subagent). That mode uses the bundled helper script (`scripts/agent-wallet.mjs`) and needs no MCP server install; creating a wallet is not finished until you ask the post-creation naming question (local label, Basename, free Basename where offered, or ENS) and then, right after the user answers (whatever they pick, including skip) or right away when unattended, give the setup confirmation with the wallet's name, the funding info and both verbatim disclaimers. Don't put that confirmation and a question tool prompt (such as `AskUserQuestion`) in the same turn: the question can hide the text. When the user comes back saying the wallet is funded, follow "After the first funding" there: check the real balance with `get_portfolio` and offer the starter tasks once. A Local Agent Wallet is EVM only, with no Solana address: if the user wants to hold, receive, send or swap anything on Solana, read [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet) and offer that instead before you create anything.
-- Otherwise, send the user to https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart and stop. If the user hasn't said which they want, ask: use their existing Coinbase Wallet (install the MCP and sign in), or have the agent create its own wallet with a new private key (self-custodial; if the key is lost, the funds are lost).
+- If the user explicitly asked for the agent to have **its own wallet** (Local Agent Wallet — for example "create a wallet with a brand new private key", "set up a wallet for this agent"), and the harness can run commands, first run the [installation check](#local-agent-wallet-needs-the-full-skill-install), then read [references/agent-key-mode.md](./references/agent-key-mode.md) yourself and run the wallet creation flow directly in the main conversation (do not delegate it to a subagent). Never pick this mode for the user. That mode uses the bundled helper script (`scripts/agent-wallet.mjs`) and needs no MCP server install; creating a wallet is not finished until you ask the post-creation naming question (local label, Basename, free Basename where offered, or ENS) and then, right after the user answers (whatever they pick, including skip) or right away when unattended, give the setup confirmation with the wallet's name, the funding info and both verbatim disclaimers. Don't put that confirmation and a question tool prompt (such as `AskUserQuestion`) in the same turn: the question can hide the text. When the user comes back saying the wallet is funded, follow "After the first funding" there: check the real balance with `get_portfolio` and offer the starter tasks once. A Local Agent Wallet is EVM only, with no Solana address: if the user wants to hold, receive, send or swap anything on Solana, read [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet) and offer that instead before you create anything.
+- If the user wants the agent to act on its own but hasn't asked for a new private key, mention the hosted agent wallet (a Coinbase Wallet agent wallet with a spending limit, set up after sign-in; see [Solana needs a hosted agent wallet](#solana-needs-a-hosted-agent-wallet) for what it gives). Mention the Local Agent Wallet next to it only when the harness can run commands and keeps files between sessions, and let them choose; otherwise, for example in a web chat, offer only the hosted agent wallet, through the sign-in below.
+- Otherwise, including when the user just asks to use Coinbase Wallet MCP, use the Coinbase Wallet MCP connection with sign-in. Don't offer a Local Agent Wallet, and don't ask the user to install this skill: the connection doesn't need it. If the user explicitly asked for a Local Agent Wallet but the harness can't run commands (for example a web chat), first say in one line that a Local Agent Wallet isn't available in this app, and offer the hosted agent wallet through the sign-in instead. Tell the user in one or two lines: if they have already added the Coinbase Wallet MCP server or connector to this app, open it in the app's connector or app settings and finish the sign-in (Connect or Sign in), then come back and say so; if they haven't added it, follow https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp#quickstart (with the install source below). Then stop until they confirm, and check for the tools again.
 
 **Install source.** If the page that sent you named a Coinbase Wallet MCP source, add `src=<source>` to the server URL in every install step, even when the steps you follow show another source or none. Use only a source a page named, or `github` when none did. If Coinbase Wallet MCP is already connected, leave that connection as it is: don't reinstall it to add a source. "Installation" below shows the exact form, and the Local Agent Wallet helper takes the same source as `create --src <source>`.
 
@@ -53,6 +36,27 @@ Then:
 If a check fails for any other reason, say so and ask. Don't assume that wallet doesn't exist.
 
 Endpoint: `https://wallet-mcp.coinbase.com` (MCP over Streamable HTTP, with OAuth sign-in). `https://mcp.base.org` is the legacy endpoint for the same server. Existing connections keep working there, but new installs should use `wallet-mcp.coinbase.com`.
+
+## Local Agent Wallet needs the full skill install
+
+This applies only once the user has asked for a Local Agent Wallet (see [Detection](#detection)). A user who wants to use Coinbase Wallet MCP never needs it.
+
+Local Agent Wallet actions (finding, using or creating a Local Agent Wallet, and claiming a free Basename for it) run through files installed with this skill. Having only this `SKILL.md`, or only a Coinbase Wallet MCP (OAuth) connection, isn't enough.
+
+**Installation check.** Before any Local Agent Wallet discovery, creation or claim, and when the harness can run commands, check that both of these exist in the installed skill directory (the directory this `SKILL.md` is in):
+
+- `scripts/agent-wallet.mjs`
+- `references/agent-key-mode.md`
+
+If either is missing:
+
+- Tell the user the wallet-mcp skill is only partly installed, so you can't look for or use a Local Agent Wallet yet.
+- Give them this command to run themselves: `npx skills add coinbase/agents --skill wallet-mcp`. Then pause until they confirm it finished, and check both files again before you resume.
+- A missing file doesn't mean there is no Local Agent Wallet, and doesn't mean the wallet isn't eligible for a free Basename. Say you couldn't check.
+- Don't install, download or run the helper yourself, don't ask the user to paste the script, don't add, remove or change a connection, don't create a wallet, and don't fall back to a paid registration.
+- If the user can't run that command here (for example in a web chat), say a Local Agent Wallet isn't available in this app and offer the Coinbase Wallet MCP sign-in from [Detection](#detection) instead.
+
+The URL and paste fallbacks in [Loading referenced files](#loading-referenced-files) are for documentation. They don't stand in for these two files when you run a Local Agent Wallet action on this machine. Everything else, including ordinary use of a connected Coinbase Wallet MCP session and its plugins, doesn't need this check.
 
 ## Onboarding
 

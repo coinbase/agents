@@ -2,6 +2,7 @@
 
 ## 0.0.4 — Unreleased
 
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `7fcada9dcce6` (version 0.4.33 to 0.4.35).
 - Remove the US-only publication restriction from the ChatGPT plugin manifest.
 - Bump the ChatGPT, portable, Claude, and Codex distributions to 0.0.4.
 
