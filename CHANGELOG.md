@@ -7,6 +7,7 @@
 
 ## 0.0.3 — Unreleased
 
+- Sync the `wallet-mcp` skill from the Wallet MCP source at `0c60e6b0c689` (version 0.4.32 to 0.4.33).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `78ccea9667fc` (version 0.4.31 to 0.4.32).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `3924e624dd35` (version 0.4.29 to 0.4.31).
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `1544e4790024` (version 0.4.27 to 0.4.29).

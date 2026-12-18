@@ -1,6 +1,6 @@
 ---
 name: wallet-mcp
-version: 0.4.32
+version: 0.4.33
 description: "Coinbase Wallet MCP gives your AI assistant access to a Coinbase Wallet (Base Account) through the Coinbase Wallet MCP server at wallet-mcp.coinbase.com. Wallets, portfolio and transaction history, sending, swapping (including cross-chain), signing, batched contract calls, x402 payments, funding and top-ups, onchain reads, partner apps and plugins, social leaderboards, and, where enabled, Hyperliquid perps and Polymarket prediction markets. Chains: Base, Ethereum, Arbitrum, Optimism, Polygon, BNB Chain, Avalanche and Robinhood Chain, plus Solana where enabled. Also use it when the user wants the agent to create its own wallet with a brand-new private key (Local Agent Wallet mode, self-custodial), even when the Coinbase Wallet MCP server is not connected."
 ---
 
@@ -41,7 +41,7 @@ When Coinbase Wallet MCP is connected, the harness exposes its tools (for exampl
 **"My agent wallet" can mean two wallets.** A Local Agent Wallet may already exist on this machine, next to the wallets of a connected Coinbase Wallet MCP session. When the user refers to "my agent wallet" or "the agent's wallet" without saying which one, check both before you answer:
 
 1. The Coinbase Wallet MCP session. Call its `get_wallets` tool if the server is connected. Some harnesses load tools on demand, so search for the tool before you decide it's absent.
-2. The Local Agent Wallet, when the harness can run commands and `scripts/agent-wallet.mjs` is installed. Run `node <skill-dir>/scripts/agent-wallet.mjs call get_wallets '{}'` (read-only). If the harness sandboxes shell commands, allow `wallet-mcp.coinbase.com` for that command (for example `allowed_domains` on Bash). Its answer describes the Local Agent Wallet session only, so an empty `agentWallets` there says nothing about the Coinbase Wallet MCP session. "No agent wallet yet" means there is no Local Agent Wallet. Don't create one.
+2. The Local Agent Wallet, when the harness can run commands and `scripts/agent-wallet.mjs` is installed. Run `node <skill-dir>/scripts/agent-wallet.mjs call get_wallets '{}'` (read-only). Run it as a single command with nothing chained, piped or redirected, so the harness's sandbox exclusion for the script matches. If the harness sandboxes shell commands and doesn't already exclude the script, allow `wallet-mcp.coinbase.com` for that command (for example `allowed_domains` on Bash). Its answer describes the Local Agent Wallet session only, so an empty `agentWallets` there says nothing about the Coinbase Wallet MCP session. "No agent wallet yet" means there is no Local Agent Wallet. Don't create one.
 
 Then:
 

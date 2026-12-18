@@ -9032,6 +9032,11 @@ function browserCommand(url, platform, env) {
       return { reason: `Opening a browser is not supported on ${platform}.` };
   }
 }
+var OPENER_SANDBOX_HINT = "A command sandbox probably blocked the browser: run funding-link again outside the sandbox to open the page.";
+function openerExitReason(name, code, platform) {
+  const reason = `${name} exited with code ${code}.`;
+  return platform === "darwin" ? `${reason} ${OPENER_SANDBOX_HINT}` : reason;
+}
 function openInBrowser(url, { spawnFn = spawn, platform = process.platform, env = process.env, waitMs = 1500 } = {}) {
   if (!checkedFundingURL(url)) {
     return Promise.resolve({ opened: false, reason: "Refusing to open a URL that is not a funding page." });
@@ -9060,7 +9065,7 @@ function openInBrowser(url, { spawnFn = spawn, platform = process.platform, env 
     child.once("error", () => finish({ opened: false, reason: `Could not run ${name}.` }));
     child.once(
       "exit",
-      (code) => finish(code === 0 ? { opened: true } : { opened: false, reason: `${name} exited with code ${code}.` })
+      (code) => finish(code === 0 ? { opened: true } : { opened: false, reason: openerExitReason(name, code, platform) })
     );
     child.unref();
     timer = setTimeout(() => finish({ opened: true }), waitMs);
