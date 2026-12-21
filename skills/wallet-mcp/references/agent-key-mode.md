@@ -164,29 +164,24 @@ Do this in the conversation where you created the wallet, when the user comes ba
    Don't bring up registering a Basename here unless the user already picked one.
 4. **Offer the starter tasks once.** Right after the confirmation, in the same reply, show this, word for word:
 
-   > To get started, try one of these. I’ll tell you what each one costs:
+   > To get started, try one of these:
    >
-   > Everyday
-   > 1. Make a short promo video for my product. I’ll share the details.
-   > 2. Analyze a recent IPO filing and summarize the risks.
-   > 3. Give me three ways to grow sales for a small online store.
-   >
-   > Trading
-   > 4. Which tokens gained the most holders this week?
-   > 5. Check the trading leaderboard and tell me who’s on top this week.
+   > 1. Invest or trade (tokenized stocks, limit orders, perps)
+   > 2. Launch a business (register a domain, build a site)
+   > 3. Spin up a marketing agent (logo, product photos, promo video)
+   > 4. Shop (gift card, book a table, shop online)
    >
    > Or tell me what you’d like to do.
 
-   Don't show the user the rest of this step. Each task has an intended source; use it without waiting for the user to name it:
-   1 → paid video on agentic.market. First ask the user, in one question, what the product is, the feel they want, and whether they want on-screen text (say that AI video can't spell reliably, so a title is better added afterwards). Use the Seedance model on the video service and name it in the plan: it's the quality the user expects from the word "promo". Quote its price for a 10-second clip, or 5 seconds if the user wants something shorter. If the wallet can't cover the ceiling, say how much to add and offer a funding page; don't switch to a cheaper model without saying so and getting a yes. A render takes three to four minutes, so say that before paying. If the paid call returns nothing after the payment went through, send the identical request once more: the service returns the finished clip without charging again. Deliver the link, say it expires in about 24 hours, and say whether the clip has sound.
-   2 → paid research on agentic.market: an SEC filings search service. Ask it for final IPO prospectuses from the last month, skip blank-check and acquisition companies, and summarize the risk factors in plain words. Expect about $0.05.
-   3 → free, from general knowledge. Give the three ways directly; don't ask what the store sells unless the user offers it.
-   4 → paid data on agentic.market: a trending-tokens service. Propose a small budget yourself (a few cents is enough; never more than $1) and say what it buys. The reliable services cover the last 24 hours on one chain (use Base); say so plainly rather than stretching the data to a week. If the user wants a true seven-day view, offer the longer, multi-call approach as a separately priced option instead of starting it.
-   5 → wallet tools only, free: the social leaderboard for coins, this week, Coinbase Wallet traders. Report who ranks where and their results in plain words, as public records, never as a recommendation to copy anyone or buy anything. If the board is unavailable, empty, or its data is more than a few days old, say so plainly and offer the token-trends service from task 4 as a paid alternative instead of guessing.
+   Don't show the user the rest of this step. When the user picks a bundle (by number or in their own words), or asks for a goal that matches one, read that bundle's file and only that one ("Goal-oriented bundles" in `SKILL.md`): 1 → `references/bundles/invest-trade.md`, 2 → `references/bundles/launch-business.md`, 3 → `references/bundles/marketing-agent.md`, 4 → `references/bundles/shop.md`. Ask one short question about what they want within that goal if it isn't clear, then follow step 5 and the bundle. Keep this wallet's limits honest:
+   - **Limit orders aren't available for a Local Agent Wallet.** `place_limit_order` may be listed, but the helper refuses to sign it. If the user asks for a limit order, say plainly that this wallet can't place one yet and offer a swap now instead. The bundle's label doesn't promise them.
+   - **Tokenized stocks and Hyperliquid perps are region-restricted**, and perps are enabled per user. Don't promise either up front: check the live tools, and let the server's region check answer for perps ("Region restrictions" in `SKILL.md`).
+   - **Paid steps need x402 payments for this wallet.** If `initiate_x402_request` is refused as unavailable, say so plainly and offer free options; never switch to another wallet on your own.
+
    For a task the user describes themselves, use the source order in step 5.
 
    Offer it only this once, in this onboarding conversation. Don't offer it on later balance checks or top-ups, in later conversations, or again if the user ignores it; show it again only if the user asks. If the user's message already asks for something, do that instead. Showing the list, or the user picking from it, never authorizes a payment.
-5. **Running the task.** When the user picks a number (1 to 5), one of the tasks in their own words, or their own task:
+5. **Running the task.** When the user picks a bundle (1 to 4), names one in their own words, or gives their own task:
    - **Pick the source that fits, in this order.**
      1. **Coinbase Wallet MCP's own tools**, when the task is about the user's wallet or something these tools already answer (balances, history, token lookups, onchain reads). These are free.
      2. **Paid services on agentic.market** (`search_x402_services`), when the task needs outside data, research, or something made (a script, an image, a video, a voiceover) that the tools above don't cover. If a search returns nothing, try different words once before concluding there's no service.
