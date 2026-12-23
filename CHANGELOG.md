@@ -6,6 +6,7 @@
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `7fcada9dcce6` (version 0.4.33 to 0.4.35).
 - Remove the US-only publication restriction from the ChatGPT plugin manifest.
 - Bump the ChatGPT, portable, Claude, and Codex distributions to 0.0.4.
+- Add the Quadra plugin (`skills/wallet-mcp/plugins/quadra.md`, v0.2.0) to launch a coin on Base paired with ETH or a Coinbase tokenized stock, check a token, and collect creator fees through the Quadra HTTP API (`POST https://quadracomputer.xyz/api/bot`), submitting the simulated calls unchanged via `send_calls`.
 
 ## 0.0.3 — Unreleased
 
