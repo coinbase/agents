@@ -208,6 +208,9 @@ class DistributionTests(unittest.TestCase):
         )
         self.assertFalse((skills / "coinbase-mcp/references/x402.md").exists())
         self.assertFalse((skills / "coinbase-mcp/references/options.md").exists())
+        self.assertFalse(
+            (skills / "coinbase-mcp/references/prediction-markets.md").exists()
+        )
         for path in self.chatgpt.rglob("*"):
             if path.is_file() and path.suffix in {".md", ".json"}:
                 with self.subTest(path=path):
@@ -240,7 +243,7 @@ class DistributionTests(unittest.TestCase):
                     {"coinbase", "coinbase-cli", "coinbase-mcp"},
                 )
                 references = {path for path in actual if "references" in path.parts}
-                self.assertEqual(len(references), 16)
+                self.assertEqual(len(references), 17)
                 router = (package / "skills/coinbase/SKILL.md").read_text()
                 for product in ("coinbase-cli", "coinbase-mcp"):
                     self.assertTrue(
