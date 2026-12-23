@@ -76,7 +76,7 @@ Read the applicable guide before planning or executing a workflow; setup alone d
 - [Equities](references/equities.md): Eligible stocks, sessions, and whole-share constraints; also read Trading <!-- omit: claude, claude-submission -->
 - [Futures](references/futures.md): US CFM and eligible international dated futures; also read Trading <!-- omit: claude, claude-submission -->
 - [Options](references/options.md): International single-leg options chains, quotes, valuation, and eligible orders; also read Trading for orders <!-- omit: chatgpt, claude, claude-submission -->
-- [Prediction markets](references/prediction-markets.md): Event research, eligible orders, and fills on supported connections <!-- omit: chatgpt, claude, claude-submission -->
+- [Prediction markets](references/prediction-markets.md): Event research, eligible orders, and fills on supported connections <!-- omit: claude, claude-submission -->
 - [x402 research](references/x402.md): Discover and pay for curated research within an approved budget <!-- omit: chatgpt, claude, claude-submission -->
 
 ## Monitoring limits

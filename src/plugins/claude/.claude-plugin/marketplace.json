@@ -7,7 +7,7 @@
       "name": "coinbase",
       "source": "./",
       "description": "Coinbase MCP workflows for Claude",
-      "version": "0.0.4",
+      "version": "0.0.5",
       "license": "MIT"
     }
   ]
