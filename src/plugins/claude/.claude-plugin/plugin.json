@@ -1,6 +1,6 @@
 {
   "name": "coinbase",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Read-only Coinbase MCP access to market data, authorized balances and holdings, and order history.",
   "author": { "name": "Coinbase" },
   "homepage": "https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/coinbase-mcp",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.5 — Unreleased
+
+- Include the Coinbase MCP prediction markets guide in the ChatGPT package.
+- Bump the ChatGPT, portable, Claude, and Codex distributions to 0.0.5.
+
 ## 0.0.4 — Unreleased
 
 - Sync the `wallet-mcp` skill from the Wallet MCP source at `f3f54fa6b06d` (version 0.4.35 to 0.4.38).

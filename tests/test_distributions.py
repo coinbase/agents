@@ -208,8 +208,9 @@ class DistributionTests(unittest.TestCase):
         )
         self.assertFalse((skills / "coinbase-mcp/references/x402.md").exists())
         self.assertFalse((skills / "coinbase-mcp/references/options.md").exists())
-        self.assertFalse(
-            (skills / "coinbase-mcp/references/prediction-markets.md").exists()
+        self.assertIn("[Prediction markets](references/prediction-markets.md)", mcp)
+        self.assertTrue(
+            (skills / "coinbase-mcp/references/prediction-markets.md").is_file()
         )
         for path in self.chatgpt.rglob("*"):
             if path.is_file() and path.suffix in {".md", ".json"}:
