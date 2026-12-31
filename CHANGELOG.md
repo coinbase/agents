@@ -2,6 +2,7 @@
 
 ## 0.0.5 — Unreleased
 
+- Remove the Printr plugin (`skills/wallet-mcp/plugins/printr.md`) and its entry in `skills/wallet-mcp/references/plugins.md`: Printr shut down on August 31, 2026 and its API hosts no longer resolve.
 - Include the Coinbase MCP prediction markets guide in the ChatGPT package.
 - Bump the ChatGPT, portable, Claude, and Codex distributions to 0.0.5.
 
